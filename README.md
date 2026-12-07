@@ -1,17 +1,23 @@
 # Clube do Livro
 
-Site para o clube escolher o próximo livro:
+Site para o clube escolher o próximo livro, com conta por e-mail e banco no Supabase.
 
-1. **Indicações**: cada pessoa indica até 3 livros. Indicações repetidas (mesmo com acento, artigo ou erro de digitação diferente) se juntam numa só.
-2. **1ª votação**: cada pessoa vota em até 3 livros. A contagem só aparece quando a votação fecha.
-3. **Votação final**: os 3 mais votados (empates no 3º lugar entram todos) disputam; um voto por pessoa.
-4. **Livro da vez**: o vencedor vai para a lista "Já lemos".
+## Como funciona
+1. **Conta:** cada pessoa cria a conta com nome, e-mail e senha.
+2. **Clube:** alguém cria o clube e recebe um código de 6 letras. Os outros entram pelo código ou pelo link de convite (`?c=CODIGO`), que também pode ir por WhatsApp. Cada pessoa pode participar de vários clubes.
+3. **Indicações (24h):** cada pessoa indica até 3 livros. A busca preenche título, autor e capa (Google Books / Open Library). Livros repetidos se juntam numa indicação só.
+4. **1ª votação (12h):** cada pessoa escolhe até 3 livros. Os votos são secretos até a rodada fechar.
+5. **Final (24h):** os 3 mais votados disputam (empate no 3º lugar: todos entram). Um voto por pessoa.
+6. **Livro da vez:** quem organiza confirma o vencedor (dá para sortear em caso de empate), e ele vai para "Já lemos".
 
-A aba **Organização** define o nome do clube, os prazos de cada fase, encerra fases antes da hora, tira livros da lista, sorteia empates e começa um novo ciclo.
+As fases mudam sozinhas pelo relógio. Quem organiza pode mudar a duração de cada fase, encerrar uma fase antes da hora, marcar o encontro, tirar livros, trocar o código, gerenciar membros e começar um novo ciclo.
 
-## Onde roda
+## Arquivos
+- `index.html`, `styles.css`, `app.js`: o site estático (sem build).
+- `supabase/schema.sql`: tabelas, regras de acesso (RLS) e funções do banco.
 
-O `index.html` usa o banco de dados e o login dos artefatos do Claude (`claude.use("db")` e `claude.use("user")`), então indicar e votar só funciona aberto no claude.ai:
-https://claude.ai/artifact/2Mmt3tXnHnMHXjdebBs9Ab
+## Deploy
+- **Vercel:** importar este repositório, framework "Other", sem comando de build.
+- **Supabase** (projeto `club-do-livro`): em Authentication → URL Configuration, coloque o endereço do Vercel em "Site URL" e em "Redirect URLs". Em Authentication → Sign In / Providers → Email, desligue "Confirm email" (ou configure um SMTP próprio, porque o envio padrão só manda poucos e-mails por hora).
 
-Aberto fora do Claude (GitHub Pages, por exemplo), a página carrega, mas fica só leitura e sem dados.
+A chave usada no `app.js` é a chave pública (anon) do Supabase: ela pode ficar no código porque todo acesso passa pelas regras de segurança do banco.

@@ -4,505 +4,215 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clube do Livro</title>
-<meta name="claude:search" content="Site de clube do livro para escolher a próxima leitura em grupo. Cada membro indica até três livros, as indicações repetidas se juntam sozinhas, depois todos votam em até três e os três mais votados vão para uma votação final. Visual de biblioteca digital com menu lateral, capas em grade e painel escuro de detalhes, parecido com um app de livros ou estante virtual.">
+<meta name="description" content="Indiquem, votem e escolham juntos o próximo livro do clube.">
+<meta name="theme-color" content="#0b1b4d">
+<meta property="og:title" content="Clube do Livro">
+<meta property="og:description" content="Indiquem, votem e escolham juntos o próximo livro do clube.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231d5cff'/%3E%3Cpath fill='white' d='M7 5.5A1.5 1.5 0 0 1 8.5 4H18v13H8.5a1 1 0 0 0 0 2H18v1H8.5A2.5 2.5 0 0 1 6 17.5v-11z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=DM+Serif+Display&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
-<style>
-/* VOICE: friendly club app, clean like a reading app; IDEA: the club's own digital library (BookBase layout)
-   PICTURE: typographic book covers in a grid + the big cover in the navy detail panel
-   COLOUR and TYPE: light grey shell, white cards, royal blue #1d5cff accent, navy #0b1b4d panel; Poppins UI, DM Serif/Oswald covers
-   LAYOUT: sidebar nav | main cards (stage + books) | navy detail panel; under 900px tabs on top and panel as bottom sheet */
-:root{color-scheme:light dark;--bg:light-dark(#e4e8ef,#07090f);--card:light-dark(#fff,#121722);--soft:light-dark(#f3f5f9,#0c1019);--ink:light-dark(#141a2b,#e9ecf4);--mut:light-dark(#7b8396,#8d95a8);--line:light-dark(#e6e9f0,#222a3a);--blue:#1d5cff;--chip:light-dark(#e8efff,#18264a);--chipi:light-dark(#1d5cff,#9fb9ff);--navy:light-dark(#0b1b4d,#0a1538);--red:#e5484d;--ok:#16a36a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
-button,input,select,textarea{font:inherit;color:inherit}
-h1,h2,h3{margin:0;line-height:1.15}
-.mut{color:var(--mut)}
-[hidden]{display:none!important}
-:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<style>
-.app{max-width:1320px;margin:clamp(0px,2.4vw,32px) auto;background:var(--card);border-radius:clamp(0px,2vw,24px);display:grid;grid-template-columns:220px minmax(0,1fr) 330px;min-height:calc(100vh - 64px);overflow:hidden;box-shadow:0 30px 60px -30px rgba(15,25,60,.35)}
-.nav{padding:26px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;padding:0 10px 22px;color:var(--ink)}
-.logo svg{flex:none;color:var(--blue)}
-.nb{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;color:var(--mut);font-size:14px;text-align:left}
-.nb svg{flex:none;width:30px;height:30px;padding:6px;border-radius:8px;background:var(--soft)}
-.nb.on{color:var(--ink);font-weight:600}.nb.on svg{background:var(--blue);color:#fff}
-.nb:hover{color:var(--ink)}
-.nb .dot{margin-left:auto;font-size:11px;font-weight:600;color:var(--blue);background:var(--chip);padding:1px 8px;border-radius:99px}
-.nsep{height:1px;background:var(--line);margin:12px 6px}
-.cyc{margin-top:auto;padding:12px;border-radius:12px;background:var(--soft);font-size:13px}
-.cyc b{display:block;font-size:15px}
-</style>
-<div class="app">
-<nav class="nav" id="nav">
-  <div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5z"/></svg><span id="clubName">Clube do Livro</span></div>
-  <div id="navItems"></div>
-  <div class="cyc"><span class="mut">Rodada atual</span><b id="cycN">Ciclo 1</b><span class="mut" id="cycP"></span></div>
-</nav>
 
-<style>
-.main{background:var(--soft);padding:0 0 28px;display:flex;flex-direction:column;gap:20px}
-.top{display:flex;align-items:center;gap:14px;padding:18px 24px;background:var(--card);border-bottom:1px solid var(--line)}
-.search{flex:1;max-width:420px;display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:0 12px;min-height:44px}
-.search input{border:0;background:none;outline:none;width:100%;font-size:16px}
-.me{margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:500;font-size:14px;white-space:nowrap}
-.av{width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
-.wrap{padding:0 24px;display:flex;flex-direction:column;gap:20px}
-.card{background:var(--card);border-radius:16px;padding:20px 22px}
-.ch{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.ch h2{font-size:18px;font-weight:600}
-.pill{font-size:13px;font-weight:500;color:var(--chipi);background:var(--chip);padding:5px 12px;border-radius:8px;white-space:nowrap}
-.note{background:var(--chip);color:var(--chipi);padding:10px 14px;border-radius:10px;font-size:14px}
-.stage h1{font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.01em}
-.stage p{margin:6px 0 18px;color:var(--mut)}
-.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.steps li{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--soft);border:1.5px solid transparent}
-.steps i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--card);color:var(--mut)}
-.steps b{display:block;font-size:14px;font-weight:600}.steps small{color:var(--mut);font-size:12.5px;display:block}
-.steps .now{border-color:var(--blue);background:var(--chip)}.steps .now i{background:var(--blue);color:#fff}
-.steps .done i{background:var(--ok);color:#fff}
-</style>
-<main class="main">
-  <div class="top">
-    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mut"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar nas indicações" aria-label="Buscar nas indicações"></label>
-    <div class="me"><span id="meName" class="mut">Conectando…</span><span class="av" id="meAv">?</span></div>
+<div id="boot" class="boot"><div class="spin"></div><p>Abrindo a estante…</p></div>
+
+<!-- ============ LOGIN / CADASTRO ============ -->
+<section id="scr-auth" class="auth" hidden>
+  <div class="auth-art">
+    <div class="logo light"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5z"/></svg>Clube do Livro</div>
+    <div class="fan" id="fan" aria-hidden="true"></div>
+    <h1>Escolham juntos o próximo livro do clube</h1>
+    <ul class="feat">
+      <li><b>Indique até 3 livros</b><span>Repetidos se juntam sozinhos e as capas aparecem na hora.</span></li>
+      <li><b>Vote em 3, depois na final</b><span>Votos secretos até a rodada fechar.</span></li>
+      <li><b>Guarde o que já leram</b><span>Histórico do clube, ciclo por ciclo.</span></li>
+    </ul>
   </div>
-  <div class="wrap">
-    <p class="note" id="note" hidden></p>
-    <section class="card stage">
-      <h1 id="stTitle">Indicações abertas</h1>
-      <p id="stSub">Cada pessoa indica até 3 livros.</p>
-      <ol class="steps" id="steps"></ol>
-    </section>
+  <div class="auth-side">
+    <div class="auth-card">
+      <p class="invite" id="authInvite" hidden></p>
+      <div class="tabs" role="tablist"><button type="button" class="on" data-tab="in" role="tab">Entrar</button><button type="button" data-tab="up" role="tab">Criar conta</button></div>
+      <form id="fAuth" autocomplete="on">
+        <label class="f" id="wNome" hidden>Seu nome<input id="uNome" maxlength="60" autocomplete="name" placeholder="Como o clube vai te ver"></label>
+        <label class="f">E-mail<input id="uEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></label>
+        <label class="f">Senha<input id="uPass" type="password" required minlength="6" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
+        <p class="msg" id="authMsg" hidden></p>
+        <button class="btn big" id="bAuth" type="submit">Entrar</button>
+        <button type="button" class="link" id="bForgot">Esqueci minha senha</button>
+      </form>
+      <form id="fRecover" hidden>
+        <h2>Criar nova senha</h2>
+        <label class="f">Nova senha<input id="uNewPass" type="password" required minlength="6" autocomplete="new-password"></label>
+        <p class="msg" id="recMsg" hidden></p>
+        <button class="btn big" type="submit">Salvar senha</button>
+      </form>
+    </div>
+  </div>
+</section>
 
-<style>
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:18px 16px}
-.bk{display:flex;flex-direction:column;gap:2px;background:none;border:0;padding:8px;margin:-8px;border-radius:14px;cursor:pointer;text-align:left;transition:background .15s,transform .15s;position:relative}
-.bk:hover{background:var(--soft)}
-.bk.cur{background:var(--chip)}
-.bk b{font-size:14px;font-weight:600;margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bk small{color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bk .by{font-size:12px;color:var(--chipi)}
-.badge{position:absolute;top:14px;right:14px;z-index:2;font-size:11.5px;font-weight:600;background:#fff;color:#141a2b;border-radius:6px;padding:2px 7px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-.badge.rep{background:var(--red);color:#fff}
-.cov{position:relative;container-type:inline-size;aspect-ratio:2/3;background:var(--cb);color:var(--cf);border-radius:4px 8px 8px 4px;padding:13% 11%;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:inset 5px 0 0 rgba(0,0,0,.13),0 8px 16px -6px rgba(15,25,60,.35)}
-.ct{font:400 clamp(12px,15cqi,40px)/1.04 'DM Serif Display',Georgia,serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;position:relative}
-.ca{font:500 clamp(8px,7cqi,15px)/1.2 Poppins,sans-serif;opacity:.85;position:relative}
-.s1 .ct{font-family:Oswald,Impact,sans-serif;font-weight:600;text-transform:uppercase;font-size:clamp(13px,18cqi,46px);line-height:.98}
-.s2::after{content:"";position:absolute;inset:6%;border:1.5px solid currentColor;opacity:.45;border-radius:2px}
-.s2{text-align:center}
-.s3{justify-content:flex-end;gap:6%}.s3::before{content:"";position:absolute;width:85%;aspect-ratio:1;border-radius:50%;background:var(--cf);opacity:.16;right:-25%;top:-12%}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{border:0;background:var(--soft);border-radius:8px;padding:6px 14px;min-height:36px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--mut)}
-.chip.on{background:var(--blue);color:#fff}
-.empty{padding:28px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--mut)}
-.vote{position:relative;display:flex;flex-direction:column}
-.vb{margin-top:8px;min-height:40px;border-radius:10px;border:1.5px solid var(--blue);background:none;color:var(--chipi);font-weight:600;font-size:13.5px;cursor:pointer}
-.vb.on{background:var(--blue);color:#fff}
-.vb:disabled{opacity:.45;cursor:default}
-.vote.on .cov{outline:3px solid var(--blue);outline-offset:3px}
-.cnt{font-size:12.5px;font-weight:600;color:var(--chipi)}
-</style>
-    <!-- INDICAÇÕES -->
-    <section class="view" id="view-ind">
-<style>
-.mine{display:grid;grid-template-columns:repeat(3,minmax(0,110px)) minmax(0,1fr);gap:16px;align-items:start}
-.slot{aspect-ratio:2/3;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;text-align:center;color:var(--mut);font-size:12.5px;padding:8px}
-.slotw{position:relative}
-.rm{position:absolute;top:-8px;right:-8px;z-index:3;width:30px;height:30px;border-radius:50%;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-form{display:flex;flex-direction:column;gap:10px}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500}
-.f input,.f textarea,.f select{font-size:16px;border:1.5px solid var(--line);background:var(--soft);border-radius:10px;padding:10px 12px;outline:none;width:100%}
-.f input:focus,.f textarea:focus{border-color:var(--blue)}
-.f textarea{resize:vertical;min-height:64px}
-.row2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
-.btn{min-height:44px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:600;padding:0 20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn.gh{background:var(--chip);color:var(--chipi)}.btn.dg{background:var(--red)}
-.btn:disabled{opacity:.5;cursor:default}
-.dup{font-size:13.5px;padding:10px 12px;border-radius:10px;background:light-dark(#fff4e5,#2c2110);color:light-dark(#8a4b00,#ffc77a)}
-.dup.bad{background:light-dark(#ffebec,#2e1214);color:light-dark(#b4232a,#ff9a9e)}
-@media(max-width:760px){.mine{grid-template-columns:repeat(3,minmax(0,1fr))}.mine form{grid-column:1/-1}.row2{grid-template-columns:1fr}}
-</style>
-      <div class="card">
-        <div class="ch"><h2>Suas indicações</h2><span class="pill" id="mineN">0 de 3</span></div>
-        <div class="mine">
-          <div id="slots" style="display:contents"></div>
-          <form id="fAdd" autocomplete="off">
-            <div class="row2">
-              <label class="f">Título do livro<input id="iT" required maxlength="140" placeholder="Ex.: Torto Arado"></label>
-              <label class="f">Autor(a)<input id="iA" maxlength="100" placeholder="Ex.: Itamar Vieira Junior"></label>
-            </div>
-            <label class="f">Por que ler? (opcional)<textarea id="iP" maxlength="400" placeholder="Uma frase para convencer o clube"></textarea></label>
-            <p class="dup" id="dup" hidden></p>
-            <div><button class="btn" id="bAdd" type="submit">Indicar livro</button></div>
-          </form>
+<!-- ============ MEUS CLUBES ============ -->
+<section id="scr-clubs" class="clubs" hidden>
+  <header class="clubs-top">
+    <div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5z"/></svg>Clube do Livro</div>
+    <div class="who"><span class="av" data-av></span><span data-myname></span><button class="btn gh sm" data-act="logout">Sair</button></div>
+  </header>
+  <div class="clubs-body">
+    <h1 id="clubsTitle">Seus clubes</h1>
+    <p class="mut" id="clubsSub">Escolha um clube, crie um novo ou entre com o código que te mandaram.</p>
+    <div class="cgrid" id="clubList"></div>
+    <div class="two">
+      <form class="card" id="fCreate">
+        <h2>Criar um clube</h2>
+        <p class="mut">Você vira quem organiza e recebe um código para convidar o pessoal.</p>
+        <label class="f">Nome do clube<input id="cNome" maxlength="60" required placeholder="Ex.: Clube das Páginas"></label>
+        <button class="btn" type="submit">Criar clube</button>
+      </form>
+      <form class="card" id="fJoin">
+        <h2>Entrar com código</h2>
+        <p class="mut">Peça o código de 6 letras para quem organiza o clube.</p>
+        <label class="f">Código<input id="cCode" maxlength="12" required placeholder="Ex.: K7Q2MD" class="code" autocomplete="off" autocapitalize="characters"></label>
+        <button class="btn" type="submit">Entrar no clube</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP DO CLUBE ============ -->
+<div id="scr-app" class="app" hidden>
+  <nav class="nav">
+    <button class="logo asbtn" data-act="clubs" title="Meus clubes"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5z"/></svg><span id="clubName">Clube</span></button>
+    <div id="navItems" class="navitems"></div>
+    <div class="cyc">
+      <span class="mut">Código do clube</span>
+      <b class="code" id="cCodeShow">——</b>
+      <div class="cyc-b"><button class="btn sm" data-act="invite">Copiar convite</button><a class="btn sm gh" id="waLink" target="_blank" rel="noopener">WhatsApp</a></div>
+      <button class="link sm" data-act="clubs">Trocar de clube</button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="top">
+      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mut"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar nas indicações" aria-label="Buscar nas indicações"></label>
+      <div class="menu">
+        <button class="me" id="bMe" aria-haspopup="true"><span data-myname class="nm"></span><span class="av" data-av></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="dd" id="dd" hidden>
+          <button data-act="clubs">Meus clubes</button>
+          <button data-act="rename">Mudar meu nome</button>
+          <button data-act="logout">Sair</button>
         </div>
       </div>
-      <div class="card" style="margin-top:20px">
-        <div class="ch"><h2>Todas as indicações</h2><div class="chips" id="fChips"><button class="chip on" data-f="all">Todos</button><button class="chip" data-f="rep">Repetidos</button><button class="chip" data-f="mine">Meus</button></div></div>
-        <p class="mut" id="allInfo" style="margin:-6px 0 16px;font-size:13.5px"></p>
-        <div class="grid" id="gInd"></div>
-      </div>
-    </section>
+    </div>
+    <div class="wrap">
+      <section class="card stage">
+        <div class="stage-h"><div><h1 id="stTitle">…</h1><p id="stSub"></p></div><div class="clock" id="clock" hidden><b id="clockN"></b><small id="clockL"></small></div></div>
+        <ol class="steps" id="steps"></ol>
+        <p class="meet" id="meet" hidden></p>
+      </section>
 
-    <!-- 1ª VOTAÇÃO -->
-    <section class="view" id="view-v1" hidden>
-      <div class="card">
-        <div class="ch"><h2>Escolha até 3 livros</h2><span class="pill" id="v1N">0 de 3 escolhidos</span></div>
-        <p class="note" id="v1Note" style="margin:-4px 0 18px"></p>
-        <div class="grid" id="gV1"></div>
-      </div>
-    </section>
-
-    <!-- FINAL -->
-    <section class="view" id="view-v2" hidden>
-      <div class="card">
-        <div class="ch"><h2>Votação final</h2><span class="pill" id="v2N"></span></div>
-        <p class="note" id="v2Note" style="margin:-4px 0 18px"></p>
-        <div class="grid" id="gV2" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))"></div>
-      </div>
-    </section>
-
-    <!-- RESULTADO -->
-<style>
-.win{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:28px;align-items:center}
-.win .k{color:var(--mut);font-size:14px}
-.win h3{font-size:clamp(24px,3vw,34px);font-weight:700;margin:4px 0}
-.bars{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-.bar{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:13.5px}
-.bar div{background:var(--soft);border-radius:6px;overflow:hidden;position:relative;min-height:30px;display:flex;align-items:center}
-.bar span{position:absolute;inset:0 auto 0 0;background:var(--chip)}
-.bar em{position:relative;font-style:normal;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar.top span{background:var(--blue)}.bar.top em{color:#fff;font-weight:600}
-.bar b{text-align:right}
-@media(max-width:600px){.win{grid-template-columns:1fr}.win .cov{max-width:180px}}
-</style>
-    <section class="view" id="view-fim" hidden>
-      <div class="card" id="fim"></div>
-    </section>
-
-    <!-- HISTÓRICO -->
-<style>
-.hl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.hl li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.hl li:first-child{border-top:0}
-.hl b{display:block;font-weight:600}.hl small{color:var(--mut);font-size:13px}
-</style>
-    <section class="view" id="view-hist" hidden>
-      <div class="card"><div class="ch"><h2>Livros que o clube já escolheu</h2></div><ol class="hl" id="hist"></ol></div>
-    </section>
-
-    <!-- ORGANIZAÇÃO -->
-<style>
-.ag{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.ab{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
-.ab .f{flex:1;min-width:200px}
-.adm h3{font-size:15px;font-weight:600;margin:22px 0 4px}
-@media(max-width:600px){.ag{grid-template-columns:1fr}}
-</style>
-    <section class="view adm" id="view-adm" hidden>
-      <div class="card">
-        <div class="ch"><h2>Organização</h2><span class="pill">Só para editores</span></div>
-        <div class="ag">
-          <label class="f">Nome do clube<input id="aNome" maxlength="60"></label>
-          <label class="f">Indicações abertas até<input type="datetime-local" id="aInd"></label>
-          <label class="f">1ª votação até<input type="datetime-local" id="aV1"></label>
-          <label class="f">Votação final até<input type="datetime-local" id="aV2"></label>
+      <!-- INDICAÇÕES -->
+      <section class="view" id="view-ind">
+        <div class="card">
+          <div class="ch"><h2>Suas indicações</h2><span class="pill" id="mineN">0 de 3</span></div>
+          <div class="mine">
+            <div id="slots" class="slots"></div>
+            <form id="fAdd" autocomplete="off">
+              <div class="row2">
+                <label class="f acw">Título do livro<input id="iT" required maxlength="140" placeholder="Digite e escolha na lista" role="combobox" aria-autocomplete="list" aria-controls="ac" aria-expanded="false">
+                  <div class="ac" id="ac" role="listbox" hidden></div></label>
+                <label class="f">Autor(a)<input id="iA" maxlength="100" placeholder="Preenche sozinho"></label>
+              </div>
+              <label class="f">Por que ler? <span class="mut">(opcional)</span><textarea id="iP" maxlength="400" placeholder="Uma frase para convencer o clube"></textarea></label>
+              <p class="dup" id="dup" hidden></p>
+              <div><button class="btn" id="bAdd" type="submit">Indicar livro</button></div>
+            </form>
+          </div>
         </div>
-        <p class="mut" style="font-size:13px;margin:8px 0 0">Sem data, a fase fica aberta até você clicar em “Encerrar fase atual”.</p>
-        <div class="ab"><button class="btn" id="aSave">Salvar nome e prazos</button><button class="btn gh" id="aNext">Encerrar fase atual agora</button></div>
-        <h3>Tirar um livro da lista</h3>
-        <div class="ab"><label class="f">Livro<select id="aRem"></select></label><button class="btn gh" id="aRemB">Tirar</button></div>
-        <h3>Vencedor e próximo ciclo</h3>
-        <div class="ab"><label class="f">Livro escolhido<select id="aWin"></select></label><button class="btn gh" id="aDraw">Sortear entre empatados</button><button class="btn" id="aConf">Confirmar vencedor</button></div>
-        <div class="ab"><button class="btn dg" id="aNew">Começar novo ciclo</button></div>
-        <p class="mut" id="aMsg" style="font-size:13.5px;margin:12px 0 0"></p>
-      </div>
-    </section>
-  </div>
-</main>
+        <div class="card mt">
+          <div class="ch"><h2>Todas as indicações</h2><div class="chips" id="fChips"><button class="chip on" data-f="all">Todos</button><button class="chip" data-f="rep">Repetidos</button><button class="chip" data-f="mine">Meus</button></div></div>
+          <p class="mut info" id="allInfo"></p>
+          <div class="grid" id="gInd"></div>
+        </div>
+      </section>
 
-<style>
-.side{background:var(--navy);color:#fff;padding:28px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;position:relative}
-.side .cov{width:min(190px,60%);margin-bottom:14px;box-shadow:0 22px 40px -14px rgba(0,0,0,.6)}
-.side h2{font-size:18px;font-weight:600}
-.side .au{color:#aab6d8;font-size:14px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:16px 0 6px;border-block:1px solid rgba(255,255,255,.12);padding:12px 0}
-.stats div+div{border-left:1px solid rgba(255,255,255,.12)}
-.stats b{display:block;font-size:17px}.stats small{color:#aab6d8;font-size:11.5px}
-.why{width:100%;text-align:left;font-size:13.5px;color:#d5dcf0;display:flex;flex-direction:column;gap:10px;margin:10px 0 16px}
-.why q{display:block}.why small{color:#8f9cc4}
-.side .btn{width:100%;max-width:240px}
-.side .btn.gh{background:rgba(255,255,255,.1);color:#fff}
-.howto{text-align:left;display:flex;flex-direction:column;gap:18px;margin-top:8px;width:100%}
-.howto div{display:grid;grid-template-columns:34px 1fr;gap:12px}
-.howto i{font-style:normal;width:34px;height:34px;border-radius:10px;background:var(--blue);display:grid;place-items:center;font-weight:700}
-.howto b{display:block}.howto span{color:#aab6d8;font-size:13.5px}
-.x{display:none;position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;background:#141a2b;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;max-width:min(92vw,460px);box-shadow:0 10px 30px rgba(0,0,0,.3)}
-@media(max-width:1150px){.app{grid-template-columns:190px minmax(0,1fr) 290px}}
-@media(max-width:900px){
- .app{grid-template-columns:minmax(0,1fr);margin:0;border-radius:0}
- .nav{flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;gap:6px;position:sticky;top:0;z-index:5;background:var(--card)}
- .logo{padding:0 8px 0 4px;font-size:16px;white-space:nowrap}.logo span{display:none}
- #navItems{display:flex;gap:4px}.nb{white-space:nowrap;width:auto;padding:6px 10px}.nb svg{display:none}.nb.on{background:var(--blue);color:#fff}.nb .dot{display:none}
- .nsep,.cyc{display:none}
- .side{position:fixed;inset:auto 0 0 0;max-height:86vh;overflow-y:auto;border-radius:22px 22px 0 0;z-index:20;transform:translateY(105%);transition:transform .25s;box-shadow:0 -20px 50px rgba(0,0,0,.35)}
- .side.open{transform:none}.x{display:block}
- .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
- .top{padding:12px 16px}.wrap{padding:0 14px}.me span:first-child{display:none}
-}
-</style>
-<aside class="side" id="side" aria-live="polite"></aside>
+      <section class="view" id="view-v1" hidden>
+        <div class="card">
+          <div class="ch"><h2>Escolha até 3 livros</h2><span class="pill" id="v1N"></span></div>
+          <p class="note" id="v1Note"></p>
+          <div class="grid" id="gV1"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-v2" hidden>
+        <div class="card">
+          <div class="ch"><h2>Votação final</h2><span class="pill" id="v2N"></span></div>
+          <p class="note" id="v2Note"></p>
+          <div class="grid big" id="gV2"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-fim" hidden><div class="card fimc" id="fim"></div></section>
+
+      <section class="view" id="view-hist" hidden>
+        <div class="card"><div class="ch"><h2>Livros que o clube já escolheu</h2><span class="pill" id="histN"></span></div><ol class="hl" id="hist"></ol></div>
+      </section>
+
+      <section class="view" id="view-mem" hidden>
+        <div class="card">
+          <div class="ch"><h2>Membros</h2><span class="pill" id="memN"></span></div>
+          <ul class="ml" id="mem"></ul>
+          <div class="ab"><button class="btn gh" data-act="invite">Copiar link de convite</button><button class="btn dg" id="bLeave">Sair do clube</button></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-adm" hidden>
+        <div class="card adm">
+          <div class="ch"><h2>Organização</h2><span class="pill">Só quem organiza</span></div>
+          <div class="ag">
+            <label class="f">Nome do clube<input id="aNome" maxlength="60"></label>
+            <label class="f"><span id="aCurL">Fim da fase atual</span><input type="datetime-local" id="aCur"></label>
+          </div>
+          <h3>Duração de cada fase</h3>
+          <div class="ag three">
+            <label class="f">Indicações (horas)<input type="number" id="dInd" min="1" max="720" inputmode="numeric"></label>
+            <label class="f">1ª votação (horas)<input type="number" id="dV1" min="1" max="720" inputmode="numeric"></label>
+            <label class="f">Votação final (horas)<input type="number" id="dV2" min="1" max="720" inputmode="numeric"></label>
+          </div>
+          <p class="mut small" id="aPlan"></p>
+          <h3>Encontro</h3>
+          <div class="ag">
+            <label class="f">Próximo encontro<input type="datetime-local" id="aMeet"></label>
+            <label class="f">Local do encontro<input id="aMeetL" maxlength="120" placeholder="Ex.: Café da esquina ou link do Meet"></label>
+          </div>
+          <div class="ab"><button class="btn" id="aSave">Salvar</button><button class="btn gh" id="aNext">Encerrar fase atual agora</button></div>
+          <h3>Tirar um livro da lista</h3>
+          <div class="ab"><label class="f">Livro<select id="aRem"></select></label><button class="btn gh" id="aRemB">Tirar</button></div>
+          <h3>Vencedor e próximo ciclo</h3>
+          <div class="ab"><label class="f">Livro escolhido<select id="aWin"></select></label><button class="btn gh" id="aDraw">Sortear empatados</button><button class="btn" id="aConf">Confirmar vencedor</button></div>
+          <div class="ab"><button class="btn gh" id="aUndo">Desfazer vencedor</button><button class="btn" id="aNew">Começar novo ciclo</button></div>
+          <h3>Convite</h3>
+          <div class="ab"><button class="btn gh" id="aCode">Gerar código novo</button><span class="mut small">O código antigo para de funcionar. Quem já entrou continua no clube.</span></div>
+          <h3>Zona de perigo</h3>
+          <div class="ab"><button class="btn dg" id="aDel">Excluir clube</button><span class="mut small">Apaga indicações, votos e histórico para todo mundo.</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <aside class="side" id="side" aria-live="polite"></aside>
 </div>
+
+<dialog id="dlgName">
+  <form method="dialog" id="fName">
+    <h2>Como você quer aparecer no clube?</h2>
+    <label class="f">Seu nome<input id="nName" maxlength="60" required></label>
+    <div class="ab"><button class="btn gh" value="cancel" formnovalidate>Cancelar</button><button class="btn" value="ok">Salvar</button></div>
+  </form>
+</dialog>
+
 <div id="toast" role="status" hidden></div>
 
-<script>
-{
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().replace(/^(o|a|os|as|um|uma|the|el|la|los|las) /,'');
-function lev(a,b){let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
-const sim=(a,b)=>!a||!b?0:a===b?1:1-lev(a,b)/Math.max(a.length,b.length);
-function same(g,k,ak){
-  if(g.ak&&ak&&sim(g.ak,ak)<.6&&!g.ak.includes(ak)&&!ak.includes(g.ak))return false;
-  if(sim(g.key,k)>=.85)return true;
-  const [s,l]=g.key.length<k.length?[g.key,k]:[k,g.key];
-  return s.length>=5&&(l.startsWith(s+' ')||l.endsWith(' '+s));
-}
-const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
-const PAL=[['#5f7d6e','#fff'],['#f5d000','#151515'],['#ebe8e2','#22252c'],['#8e1f2a','#f6eadc'],['#1d2b4f','#e9ddcf'],['#e3aaa4','#2b1414'],['#2f6f73','#fff'],['#151515','#f2f2f2'],['#c9d6e8','#13233f'],['#e2553a','#fff'],['#6b4e9b','#fff'],['#d9cbb0','#3a2a12']];
-const PH=[{id:'ind',n:'Indicações',e:'fimInd'},{id:'v1',n:'1ª votação',e:'fimV1'},{id:'v2',n:'Votação final',e:'fimV2'},{id:'fim',n:'Livro da vez'}];
-const HASH={ind:'indicacoes',v1:'votacao',v2:'final',fim:'resultado',hist:'historico',adm:'organizacao'};
-const ICON={ind:'<path d="M12 5v14M5 12h14"/>',v1:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',v2:'<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',fim:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',hist:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/>',adm:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4z"/>'};
-
-let db=null,user=null,me=null,canW=true,adm=false;
-const S={cfg:null,sug:[],v1:[],v2:[],names:{},view:null,sel:null,q:'',fI:'all',opt1:null,opt2:null,loaded:false,busy:false};
-const cfg=()=>S.cfg||{nome:'Clube do Livro',ciclo:1};
-const cyc=()=>cfg().ciclo||1;
-const fmt=ms=>new Date(ms).toLocaleString('pt-BR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-const left=ms=>{const d=ms-Date.now();if(d<=0)return '';const h=Math.round(d/36e5);return h<48?(h<1?'menos de 1 hora':h+' horas'):Math.round(d/864e5)+' dias'};
-const nm=id=>id===me?'você':(S.names[id]||'Alguém');
-const names=ids=>{const a=ids.map(nm);return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a.at(-1)};
-const match=g=>!S.q||norm(g.titulo+' '+g.autor).includes(norm(S.q));
-
-function phase(){const c=cfg(),n=Date.now();
-  if(c.vencedor&&c.vencedor.ciclo===cyc())return 'fim';
-  if(!c.fimInd||n<c.fimInd)return 'ind';
-  if(!c.fimV1||n<c.fimV1)return 'v1';
-  if(!c.fimV2||n<c.fimV2)return 'v2';
-  return 'fim';}
-function cands(){const c=cyc(),rem=new Set(cfg().removidos||[]),G=[];
-  S.sug.filter(d=>d.ciclo===c).sort((a,b)=>a.id<b.id?-1:1).forEach(d=>(Array.isArray(d.livros)?d.livros:[]).slice(0,3).forEach(b=>{
-    const k=norm(b.titulo),ak=norm(b.autor);if(!k)return;
-    let g=G.find(g=>same(g,k,ak));
-    if(!g){g={key:k,titulo:String(b.titulo),autor:String(b.autor||''),ak,por:[],notas:[]};G.push(g)}
-    if(!g.autor&&b.autor){g.autor=String(b.autor);g.ak=ak}
-    if(!g.por.includes(d.id))g.por.push(d.id);
-    if(b.porque)g.notas.push({uid:d.id,t:String(b.porque)});
-  }));
-  return G.filter(g=>!rem.has(g.key));}
-function tally1(L){const m={};L.forEach(g=>m[g.key]=0);const vs=S.v1.filter(v=>v.ciclo===cyc());
-  vs.forEach(v=>[...new Set(Array.isArray(v.escolhas)?v.escolhas:[])].slice(0,3).forEach(k=>{if(k in m)m[k]++}));return{m,n:vs.length}}
-function finals(L,t){const r=[...L].sort((a,b)=>t.m[b.key]-t.m[a.key]||a.titulo.localeCompare(b.titulo));const th=r[2]?t.m[r[2].key]:0;return r.filter((g,i)=>i<3||(th>0&&t.m[g.key]===th))}
-function tally2(F){const m={};F.forEach(g=>m[g.key]=0);const vs=S.v2.filter(v=>v.ciclo===cyc());vs.forEach(v=>{if(v.escolha in m)m[v.escolha]++});return{m,n:vs.length}}
-const myDoc=()=>S.sug.find(d=>d.id===me&&d.ciclo===cyc());
-const mine=()=>Array.isArray(myDoc()?.livros)?myDoc().livros.slice(0,3):[];
-const my1=()=>S.opt1||(S.v1.find(v=>v.id===me&&v.ciclo===cyc())?.escolhas||[]);
-const my2=()=>S.opt2||(S.v2.find(v=>v.id===me&&v.ciclo===cyc())?.escolha||null);
-
-function cover(t,a,key){const h=hash(key||norm(t)),[bg,fg]=PAL[h%PAL.length];return `<div class="cov s${(h>>5)&3}" style="--cb:${bg};--cf:${fg}"><span class="ct">${esc(t)}</span><span class="ca">${esc(a)}</span></div>`}
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4000)}
-function note(m){const n=$('#note');n.textContent=m;n.hidden=!m}
-const asked=new Set();
-function loadNames(ids){if(!user?.profiles)return;const m=[...new Set(ids)].filter(i=>i&&!asked.has(i));if(!m.length)return;m.forEach(i=>asked.add(i));
-  user.profiles(m).then(ps=>{m.forEach(i=>S.names[i]=ps?.[i]?.name||'');render()}).catch(()=>{})}
-
-async function put(path,data){
-  if(!db||!me){toast('Entre na sua conta Claude para participar.');return false}
-  if(S.busy){toast('Salvando… tente de novo em um segundo.');return false}
-  S.busy=true;
-  try{await db.doc(path).set(data);return true}
-  catch(e){const c=e?.code;
-    if(c==='invalid_argument'){canW=false;toast('Você não tem permissão para salvar aqui. Peça para quem organiza te convidar como Editor.')}
-    else if(c==='quota_exceeded')toast('O espaço de dados do site encheu.');
-    else toast('Não deu para salvar. Tente de novo.');return false}
-  finally{S.busy=false}}
-
-/* ---------- render ---------- */
-function render(){
-  const ph=phase(),L=cands(),t1=tally1(L),F=finals(L,t1),t2=tally2(F);
-  S.x={ph,L,t1,F,t2};
-  loadNames([...S.sug.map(d=>d.id),...(cfg().historico||[]).flatMap(h=>h.por||[])]);
-  if(!S.view||(S.view==='adm'&&!adm))S.view=fromHash()||ph;
-  rStage();rNav();rInd();rV1();rV2();rFim();rHist();rAdm();rSide();
-  $$('.view').forEach(v=>v.hidden=v.id!=='view-'+S.view);
-}
-function rStage(){const c=cfg(),{ph}=S.x,i=PH.findIndex(p=>p.id===ph),won=c.vencedor&&c.vencedor.ciclo===cyc();
-  $('#clubName').textContent=c.nome||'Clube do Livro';
-  $('#cycN').textContent='Ciclo '+cyc();$('#cycP').textContent=PH[i].n;
-  $('#stTitle').textContent={ind:'Indicações abertas',v1:'1ª votação aberta',v2:'Votação final aberta',fim:won?'Temos o livro da vez!':'Votação encerrada'}[ph];
-  const end=PH[i].e&&c[PH[i].e],lf=end?left(end):'';
-  $('#stSub').textContent={ind:'Cada pessoa indica até 3 livros. Indicações repetidas se juntam sozinhas.',v1:'Escolha até 3 livros entre todas as indicações. Os 3 mais votados vão para a final.',v2:'Os mais votados da 1ª rodada disputam. Cada pessoa tem um voto.',fim:won?'Confira o resultado e boa leitura.':'Quem organiza confirma o vencedor.'}[ph]+(lf?' Fecha em '+lf+'.':'');
-  $('#steps').innerHTML=PH.map((p,j)=>`<li class="${j<i||(ph==='fim'&&won)?'done':j===i?'now':''}"><i>${j<i||(ph==='fim'&&won&&j===i)?'✓':j+1}</i><span><b>${p.n}</b><small>${p.e?(c[p.e]?'até '+esc(fmt(c[p.e])):'sem prazo definido'):(won?esc(c.vencedor.titulo):'a definir')}</small></span></li>`).join('');
-}
-function rNav(){const {ph}=S.x;const it=[['ind','Indicações'],['v1','1ª votação'],['v2','Final'],['fim','Livro da vez'],['hist','Já lemos']];if(adm)it.push(['adm','Organização']);
-  $('#navItems').innerHTML=it.map(([v,n],j)=>`${j===4?'<div class="nsep"></div>':''}<button class="nb${S.view===v?' on':''}" data-v="${v}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[v]}</svg>${n}${v===ph?'<span class="dot">agora</span>':''}</button>`).join('');
-}
-function bkCard(g,extra=''){const n=g.por.length;return `<button class="bk${S.sel===g.key?' cur':''}" data-k="${esc(g.key)}">${n>1?`<span class="badge rep">${n}× indicado</span>`:''}${cover(g.titulo,g.autor,g.key)}<b>${esc(g.titulo)}</b><small>${esc(g.autor||'Autor não informado')}</small>${extra}</button>`}
-function rInd(){const {ph,L}=S.x,m=mine(),open=ph==='ind';
-  $('#mineN').textContent=m.length+' de 3';
-  $('#slots').innerHTML=[0,1,2].map(i=>m[i]?`<div class="slotw">${open?`<button class="rm" data-rm="${i}" aria-label="Remover ${esc(m[i].titulo)}">×</button>`:''}${cover(m[i].titulo,m[i].autor||'',norm(m[i].titulo))}</div>`:`<div class="slot">${open?'Indicação '+(i+1):'—'}</div>`).join('');
-  const full=m.length>=3,dis=!open||full||!canW;
-  ['#iT','#iA','#iP','#bAdd'].forEach(s=>$(s).disabled=dis);
-  $('#bAdd').textContent=!open?'Indicações fechadas':full?'Você já indicou 3':!canW?'Só leitura':'Indicar livro';
-  const tot=S.sug.filter(d=>d.ciclo===cyc()).reduce((a,d)=>a+(Array.isArray(d.livros)?Math.min(3,d.livros.length):0),0);
-  const ppl=S.sug.filter(d=>d.ciclo===cyc()&&d.livros?.length).length;
-  $('#allInfo').textContent=L.length?`${L.length} livro${L.length>1?'s':''} indicado${L.length>1?'s':''} por ${ppl} pessoa${ppl>1?'s':''}`+(tot>L.length?` · ${tot-L.length} repetição${tot-L.length>1?'ões':''} juntada${tot-L.length>1?'s':''} automaticamente`:''):'';
-  $$('#fChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.f===S.fI));
-  let V=L.filter(match);if(S.fI==='rep')V=V.filter(g=>g.por.length>1);if(S.fI==='mine')V=V.filter(g=>g.por.includes(me));
-  $('#gInd').innerHTML=V.length?V.map(g=>bkCard(g,`<span class="by">por ${esc(names(g.por))}</span>`)).join(''):`<div class="empty" style="grid-column:1/-1">${L.length?'Nada encontrado com esse filtro.':'Ninguém indicou ainda. Seja a primeira pessoa!'}</div>`;
-  dupCheck();
-}
-function voteCard(g,on,label,dis,cnt){return `<div class="vote${on?' on':''}">${bkCard(g,cnt!=null?`<span class="cnt">${cnt} voto${cnt===1?'':'s'}</span>`:'')}<button class="vb${on?' on':''}" data-vk="${esc(g.key)}" ${dis?'disabled':''}>${label}</button></div>`}
-function rV1(){const {ph,L,t1,F}=S.x,c=my1(),open=ph==='v1',after=ph==='v2'||ph==='fim',fk=new Set(F.map(g=>g.key));
-  $('#v1N').textContent=c.length+' de 3 escolhidos';
-  $('#v1Note').textContent=ph==='ind'?'A votação abre quando as indicações fecharem. Por enquanto dá para ver a lista.':open?`Toque em “Escolher” em até 3 livros. Seu voto é salvo na hora e dá para trocar até o prazo. ${t1.n} pessoa${t1.n===1?' já votou':'s já votaram'}; a contagem aparece quando a votação fechar.`:`Votação encerrada com ${t1.n} voto${t1.n===1?'':'s'}. Os destacados foram para a final.`;
-  let V=L.filter(match);if(after)V=[...V].sort((a,b)=>t1.m[b.key]-t1.m[a.key]);
-  $('#gV1').innerHTML=V.length?V.map(g=>{const on=c.includes(g.key);return voteCard(g,after?fk.has(g.key):on,after?(fk.has(g.key)?'Finalista':'Fora da final'):on?'Escolhido ✓':'Escolher',!open||!canW,after?t1.m[g.key]:null)}).join(''):'<div class="empty" style="grid-column:1/-1">Ainda não há livros indicados.</div>';
-}
-function rV2(){const {ph,F,t1,t2}=S.x,c=my2(),open=ph==='v2';
-  $('#v2N').textContent=open||ph==='fim'?F.length+' finalistas':'';
-  if(ph==='ind'||ph==='v1'){$('#v2Note').textContent='Os 3 mais votados da 1ª votação aparecem aqui quando ela fechar. Se houver empate no 3º lugar, todos os empatados entram.';$('#gV2').innerHTML='<div class="empty" style="grid-column:1/-1">Aguardando a 1ª votação.</div>';return}
-  $('#v2Note').textContent=open?`Escolha um livro. Dá para trocar até o prazo. ${t2.n} pessoa${t2.n===1?' já votou':'s já votaram'}.`:`Votação final encerrada com ${t2.n} voto${t2.n===1?'':'s'}.`;
-  $('#gV2').innerHTML=F.filter(match).map(g=>voteCard(g,c===g.key,c===g.key?'Seu voto ✓':'Votar neste',!open||!canW,ph==='fim'?t2.m[g.key]:null)+'').join('')||'<div class="empty" style="grid-column:1/-1">Nenhum finalista.</div>';
-}
-function leaders(){const {F,t2}=S.x;const mx=Math.max(0,...F.map(g=>t2.m[g.key]));return F.filter(g=>t2.m[g.key]===mx)}
-function rFim(){const {ph,F,t2,t1}=S.x,c=cfg(),won=c.vencedor&&c.vencedor.ciclo===cyc();
-  if(ph!=='fim'){$('#fim').innerHTML=`<div class="ch"><h2>Livro da vez</h2></div><div class="empty">O resultado aparece aqui quando a votação final fechar.${(c.historico||[]).length?' Enquanto isso, veja em “Já lemos” os livros anteriores.':''}</div>`;return}
-  const ld=leaders(),w=won?c.vencedor:ld.length===1?ld[0]:null;
-  const bars=[...F].sort((a,b)=>t2.m[b.key]-t2.m[a.key]),mx=Math.max(1,...F.map(g=>t2.m[g.key]));
-  $('#fim').innerHTML=`<div class="win">${w?cover(w.titulo,w.autor||'',w.key):'<div class="slot">Empate</div>'}<div>
-    <span class="k">${won?'O livro da vez é':w?'Mais votado (falta confirmar)':'Empate entre '+ld.length+' livros'}</span>
-    <h3>${w?esc(w.titulo):'Quem organiza decide'}</h3>${w?`<p class="mut" style="margin:0">${esc(w.autor||'')}${w.por?.length?' · indicado por '+esc(names(w.por)):''}</p>`:'<p class="mut" style="margin:0">Na aba Organização dá para escolher ou sortear entre os empatados.</p>'}
-    <h3 style="font-size:15px;margin-top:22px">Votação final</h3><div class="bars">${bars.map(g=>`<div class="bar${w&&g.key===w.key?' top':''}"><div><span style="width:${t2.m[g.key]/mx*100}%"></span><em>${esc(g.titulo)}</em></div><b>${t2.m[g.key]}</b></div>`).join('')}</div>
-    <p class="mut" style="font-size:13px;margin:10px 0 0">${t2.n} voto${t2.n===1?'':'s'} na final · ${t1.n} na 1ª votação</p></div></div>`;
-}
-function rHist(){const h=[...(cfg().historico||[])].reverse();
-  $('#hist').innerHTML=h.length?h.map(x=>`<li>${cover(x.titulo,x.autor||'',norm(x.titulo))}<div><b>${esc(x.titulo)}</b><small>${esc(x.autor||'')}${x.por?.length?' · indicado por '+esc(names(x.por)):''}</small></div><small class="mut">Ciclo ${esc(x.ciclo)}<br>${x.em?esc(new Date(x.em).toLocaleDateString('pt-BR',{month:'short',year:'numeric'})):''}</small></li>`).join(''):'<li style="display:block"><div class="empty">Ainda nenhum. O primeiro sai deste ciclo.</div></li>';
-}
-function rAdm(){if(!adm)return;const {L,F,t2,ph}=S.x,c=cfg(),won=c.vencedor&&c.vencedor.ciclo===cyc();
-  const keepR=$('#aRem').value;$('#aRem').innerHTML=L.length?L.map(g=>`<option value="${esc(g.key)}">${esc(g.titulo)}</option>`).join(''):'<option value="">Nenhum livro</option>';if(keepR)$('#aRem').value=keepR;
-  const keepW=$('#aWin').value,opts=[...F].sort((a,b)=>t2.m[b.key]-t2.m[a.key]);
-  $('#aWin').innerHTML=opts.length?opts.map(g=>`<option value="${esc(g.key)}">${esc(g.titulo)}${ph==='fim'||ph==='v2'?' ('+t2.m[g.key]+')':''}</option>`).join(''):'<option value="">Sem finalistas ainda</option>';if(keepW&&opts.some(g=>g.key===keepW))$('#aWin').value=keepW;
-  $('#aConf').disabled=won||!opts.length||(ph!=='v2'&&ph!=='fim');$('#aConf').textContent=won?'Vencedor confirmado':'Confirmar vencedor';
-  $('#aDraw').hidden=leaders().length<2||ph!=='fim';$('#aNext').disabled=ph==='fim';
-}
-function fillAdm(){if(!adm||$('#view-adm').contains(document.activeElement))return;const c=cfg(),dl=ms=>{if(!ms)return'';const d=new Date(ms),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
-  $('#aNome').value=c.nome||'Clube do Livro';$('#aInd').value=dl(c.fimInd);$('#aV1').value=dl(c.fimV1);$('#aV2').value=dl(c.fimV2)}
-function rSide(){const {ph,L,t1,t2,F}=S.x,c=cfg(),el=$('#side');
-  let g=L.find(x=>x.key===S.sel);
-  if(!g){const won=c.vencedor&&c.vencedor.ciclo===cyc();
-    if(won){el.innerHTML=`<button class="x" data-close aria-label="Fechar">×</button>${cover(c.vencedor.titulo,c.vencedor.autor||'',c.vencedor.key)}<span class="au">Livro da vez</span><h2>${esc(c.vencedor.titulo)}</h2><span class="au">${esc(c.vencedor.autor||'')}</span>`;return}
-    el.innerHTML=`<button class="x" data-close aria-label="Fechar">×</button><h2 style="margin:8px 0 4px">Como funciona</h2><span class="au">Toque em um livro para ver os detalhes</span><div class="howto">
-      <div><i>1</i><p style="margin:0"><b>Indique até 3</b><span>Repetidos se juntam: se alguém já indicou, conta como mais uma indicação.</span></p></div>
-      <div><i>2</i><p style="margin:0"><b>Vote em até 3</b><span>Quando as indicações fecham, todo mundo escolhe seus 3 favoritos.</span></p></div>
-      <div><i>3</i><p style="margin:0"><b>Final entre os 3</b><span>Os mais votados vão para a final. Cada pessoa tem um voto.</span></p></div>
-      <div><i>4</i><p style="margin:0"><b>Livro da vez</b><span>O vencedor vai para a lista “Já lemos”.</span></p></div></div>`;return}
-  const show1=ph==='v2'||ph==='fim',inF=F.some(x=>x.key===g.key),m=mine(),isMine=g.por.includes(me);
-  let act='';
-  if(ph==='ind'&&canW){act=isMine?`<button class="btn gh" data-act="unmine">Tirar minha indicação</button>`:m.length<3?`<button class="btn" data-act="addme">Indicar também</button>`:''}
-  if(ph==='v1'&&canW){const on=my1().includes(g.key);act=`<button class="btn${on?' gh':''}" data-act="v1">${on?'Tirar do meu voto':'Escolher este ('+my1().length+'/3)'}</button>`}
-  if(ph==='v2'&&canW&&inF){const on=my2()===g.key;act=on?`<button class="btn gh" disabled>Seu voto ✓</button>`:`<button class="btn" data-act="v2">Votar neste</button>`}
-  el.innerHTML=`<button class="x" data-close aria-label="Fechar">×</button>${cover(g.titulo,g.autor,g.key)}<h2>${esc(g.titulo)}</h2><span class="au">${esc(g.autor||'Autor não informado')}</span>
-   <div class="stats"><div><b>${g.por.length}</b><small>Indicações</small></div><div><b>${show1?t1.m[g.key]:'—'}</b><small>1ª votação</small></div><div><b>${ph==='fim'&&inF?t2.m[g.key]:'—'}</b><small>Final</small></div></div>
-   <div class="why"><span><small>Indicado por</small><br>${esc(names(g.por))}</span>${g.notas.map(n=>`<span><q>${esc(n.t)}</q><small>${esc(nm(n.uid))}</small></span>`).join('')}</div>${act}`;
-}
-
-/* ---------- dedupe while typing ---------- */
-function findDup(t,a){const k=norm(t);if(k.length<2)return null;return S.x?.L.find(g=>same(g,k,norm(a)))||null}
-function dupCheck(){const t=$('#iT').value,a=$('#iA').value,d=$('#dup'),g=findDup(t,a);
-  if(!g){d.hidden=true;return}
-  d.hidden=false;d.className='dup'+(g.por.includes(me)?' bad':'');
-  d.textContent=g.por.includes(me)?`Você já indicou “${g.titulo}”.`:`“${g.titulo}”${g.autor?' de '+g.autor:''} já foi indicado por ${names(g.por)}. Se você indicar, ele não se repete na lista: conta como mais uma indicação.`;
-}
-
-/* ---------- actions ---------- */
-async function setMine(list){return put('sugestoes/'+me,{ciclo:cyc(),livros:list})}
-async function addBook(t,a,p){t=t.trim();a=a.trim();if(!t)return;
-  if(phase()!=='ind'){toast('As indicações estão fechadas.');return}
-  const m=mine();if(m.length>=3){toast('Cada pessoa indica até 3 livros.');return}
-  const g=findDup(t,a);if(g&&g.por.includes(me)){toast('Você já indicou esse livro.');return}
-  if(await setMine([...m,{titulo:t.slice(0,140),autor:a.slice(0,100),porque:p.trim().slice(0,400)}])){$('#fAdd').reset();$('#dup').hidden=true;toast(g?'Indicação somada a “'+g.titulo+'”.':'Livro indicado!')}
-}
-async function rmMine(i){const m=mine();m.splice(i,1);await setMine(m)}
-async function tog1(k){if(phase()!=='v1')return;const c=my1();const n=c.includes(k)?c.filter(x=>x!==k):[...c,k];
-  if(n.length>3){toast('Você já escolheu 3. Tire um para trocar.');return}
-  S.opt1=n;render();await put('votos1/'+me,{ciclo:cyc(),escolhas:n});S.opt1=null;render()}
-async function vote2(k){if(phase()!=='v2')return;S.opt2=k;render();if(await put('votos2/'+me,{ciclo:cyc(),escolha:k}))toast('Voto registrado!');S.opt2=null;render()}
-function pick(k){S.sel=k;render();if(matchMedia('(max-width:900px)').matches)$('#side').classList.add('open')}
-async function saveCfg(patch,msg){const base=JSON.parse(JSON.stringify({nome:'Clube do Livro',ciclo:1,fimInd:null,fimV1:null,fimV2:null,removidos:[],vencedor:null,historico:[],...(S.cfg||{})}));
-  if(await put('club/config',{...base,...patch})){$('#aMsg').textContent=msg||'Salvo.';toast(msg||'Salvo.')}}
-
-function fromHash(){const h=location.hash.slice(1);return Object.keys(HASH).find(k=>HASH[k]===h)}
-function go(v){S.view=v;S.sel=null;try{history.replaceState(null,'','#'+HASH[v])}catch(e){location.hash=HASH[v]}render();window.scrollTo({top:0})}
-
-document.addEventListener('click',e=>{
-  const nb=e.target.closest('.nb');if(nb)return go(nb.dataset.v);
-  const vb=e.target.closest('[data-vk]');if(vb){const k=vb.dataset.vk;S.sel=k;return S.x.ph==='v1'?tog1(k):vote2(k)}
-  const bk=e.target.closest('.bk');if(bk)return pick(bk.dataset.k);
-  const rm=e.target.closest('[data-rm]');if(rm)return rmMine(+rm.dataset.rm);
-  const ch=e.target.closest('#fChips .chip');if(ch){S.fI=ch.dataset.f;return render()}
-  if(e.target.closest('[data-close]')){$('#side').classList.remove('open');S.sel=null;return render()}
-  const a=e.target.closest('[data-act]');if(a){const g=S.x.L.find(x=>x.key===S.sel);if(!g)return;const t=a.dataset.act;
-    if(t==='v1')tog1(g.key);if(t==='v2')vote2(g.key);if(t==='addme')addBook(g.titulo,g.autor,'');
-    if(t==='unmine'){const m=mine(),i=m.findIndex(b=>same(g,norm(b.titulo),norm(b.autor)));if(i>-1)rmMine(i)}}
-});
-$('#fAdd').addEventListener('submit',e=>{e.preventDefault();addBook($('#iT').value,$('#iA').value,$('#iP').value)});
-$('#iT').addEventListener('input',dupCheck);$('#iA').addEventListener('input',dupCheck);
-$('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
-window.addEventListener('hashchange',()=>{const v=fromHash();if(v&&v!==S.view){S.view=v;render()}});
-
-/* admin */
-const ts=v=>v?new Date(v).getTime():null;
-$('#aSave').addEventListener('click',()=>{const a=ts($('#aInd').value),b=ts($('#aV1').value),c=ts($('#aV2').value);
-  if((a&&b&&b<=a)||(b&&c&&c<=b)||(a&&c&&c<=a)){$('#aMsg').textContent='Os prazos precisam estar em ordem: indicações, depois 1ª votação, depois final.';return}
-  saveCfg({nome:$('#aNome').value.trim().slice(0,60)||'Clube do Livro',fimInd:a,fimV1:b,fimV2:c},'Nome e prazos salvos.')});
-$('#aNext').addEventListener('click',()=>{const ph=phase(),i=PH.findIndex(p=>p.id===ph),n=Date.now(),c=cfg(),p={};
-  ['fimInd','fimV1','fimV2'].forEach((k,j)=>{p[k]=j<=i?Math.min(c[k]||n,n):(c[k]&&c[k]>n?c[k]:null)});
-  saveCfg(p,PH[i].n+' encerrada.')});
-$('#aRemB').addEventListener('click',()=>{const k=$('#aRem').value;if(!k)return;const g=S.x.L.find(x=>x.key===k);saveCfg({removidos:[...(cfg().removidos||[]),k]},'“'+(g?.titulo||'')+'” saiu da lista.')});
-$('#aDraw').addEventListener('click',()=>{const l=leaders();if(l.length<2)return;const g=l[Math.floor(Math.random()*l.length)];$('#aWin').value=g.key;$('#aMsg').textContent='Sorteado: “'+g.titulo+'”. Clique em Confirmar vencedor para valer.'});
-$('#aConf').addEventListener('click',()=>{const k=$('#aWin').value,g=S.x.F.find(x=>x.key===k);if(!g)return;const n=Date.now(),c=cfg();
-  const w={ciclo:cyc(),key:g.key,titulo:g.titulo,autor:g.autor,por:g.por};
-  saveCfg({vencedor:w,historico:[...(c.historico||[]),{...w,em:n}]},'Vencedor confirmado: “'+g.titulo+'”.')});
-let armed=0;
-$('#aNew').addEventListener('click',()=>{if(Date.now()-armed>5000){armed=Date.now();$('#aNew').textContent='Clique de novo para confirmar';setTimeout(()=>$('#aNew').textContent='Começar novo ciclo',5000);return}
-  armed=0;$('#aNew').textContent='Começar novo ciclo';saveCfg({ciclo:cyc()+1,fimInd:null,fimV1:null,fimV2:null,removidos:[],vencedor:null},'Ciclo '+(cyc()+1)+' começou. Indicações abertas!').then(()=>go('ind'))});
-
-render();
-
-(async()=>{
-  const tm=setTimeout(()=>{if(!S.loaded)note('Não deu para carregar os dados ainda. Confira sua conexão.')},10000);
-  try{user=await window.claude?.use('user')}catch(e){}
-  try{db=await window.claude?.use('db')}catch(e){}
-  if(user){try{me=await user.id()}catch(e){}try{adm=!!(await user.canEdit())}catch(e){}try{canW=(await user.can('data.write'))!==false}catch(e){}}
-  if(!db||!me){clearTimeout(tm);S.loaded=true;canW=false;note('Entre na sua conta Claude para indicar e votar.');$('#meName').textContent='Visitante';render();return}
-  user.me?.().then(p=>{const n=p?.name||'Você';$('#meName').textContent=n;$('#meAv').textContent=n.trim().charAt(0).toUpperCase()||'?'}).catch(()=>{$('#meName').textContent='Você'});
-  if(!canW)note('Você está só vendo. Peça para quem organiza te convidar como Editor para indicar e votar.');
-  const done=s=>{if(!s.metadata.fromCache&&!S.loaded){S.loaded=true;clearTimeout(tm);if(canW)note('')}};
-  const err=()=>{clearTimeout(tm);S.loaded=true;note('A conexão com os dados caiu. Recarregue a página mais tarde.')};
-  db.doc('club/config').onSnapshot(s=>{S.cfg=s.exists?s.data():null;done(s);render();fillAdm()},err);
-  [['sugestoes','sug'],['votos1','v1'],['votos2','v2']].forEach(([p,k])=>db.collection(p).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));done(s);render()},err));
-  setInterval(render,30000);
-})();
-}
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
