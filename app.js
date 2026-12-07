@@ -21,13 +21,14 @@ const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul
 const PAL = [['#5f7d6e','#fff'],['#f5d000','#151515'],['#ebe8e2','#22252c'],['#8e1f2a','#f6eadc'],['#1d2b4f','#e9ddcf'],['#e3aaa4','#2b1414'],['#2f6f73','#fff'],['#151515','#f2f2f2'],['#c9d6e8','#13233f'],['#e2553a','#fff'],['#6b4e9b','#fff'],['#d9cbb0','#3a2a12']];
 const AVC = ['#b71027','#e2553a','#16a36a','#6b4e9b','#d97706','#0e7490','#be185d','#4d7c0f'];
 const PH = [{id:'ind', n:'Indicações', e:'fim_ind', d:'dur_ind'}, {id:'v1', n:'1ª votação', e:'fim_v1', d:'dur_v1'}, {id:'v2', n:'Votação final', e:'fim_v2', d:'dur_v2'}, {id:'fim', n:'Livro da vez'}];
-const HASH = {ind:'indicacoes', v1:'votacao', v2:'final', fim:'resultado', hist:'historico', mem:'membros', adm:'organizacao'};
+const HASH = {ind:'indicacoes', v1:'votacao', v2:'final', fim:'resultado', hist:'historico', mem:'membros', perfil:'perfil', adm:'organizacao'};
 const ICON = {
   ind:'<path d="M12 5v14M5 12h14"/>',
   v1:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   v2:'<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',
   fim:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
   hist:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/>',
+  perfil:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
   mem:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   adm:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
 };
@@ -178,7 +179,7 @@ $('#fJoin').addEventListener('submit', async e => {
 });
 
 async function openClub(id, msg, view) {
-  S.cid = id; LS.set('clube:atual', id); S.view = view || fromHash() || null; S.sel = null; S.q = ''; $('#q').value = ''; S.lastPh = null;
+  S.cid = id; S.prof = null; S.lidos = null; LS.set('clube:atual', id); S.view = view || fromHash() || null; S.sel = null; S.q = ''; $('#q').value = ''; S.lastPh = null;
   $('#boot').hidden = false; $('#scr-clubs').hidden = true;
   const ok = await loadClub(); if (!ok) return;
   subscribe(); show('app'); render(); if (msg) toast(msg);
@@ -208,6 +209,7 @@ async function loadClub() {
   S.res = {1: Object.fromEntries((q[7].data || []).map(r => [r.livro_key, +r.votos])), 2: Object.fromEntries((q[8].data || []).map(r => [r.livro_key, +r.votos]))};
   const ids = [...new Set([...S.members.map(m => m.user_id), ...S.ind.map(i => i.user_id), ...S.leit.flatMap(l => l.indicado_por || [])])].filter(i => !(i in S.names));
   if (ids.length) { const {data: ps} = await sb.from('profiles').select('id,nome').in('id', ids); (ps || []).forEach(p => S.names[p.id] = p.nome); }
+  loadReadCounts();
   return true;
 }
 let reloadT;
@@ -260,11 +262,12 @@ function render() {
   if (S.lastPh && S.lastPh !== ph) toast('Nova fase: ' + PH.find(p => p.id === ph).n);
   S.lastPh = ph;
   if (!S.view || (S.view === 'adm' && !isAdm())) S.view = ph;
-  rSideNav(); rStage(); rInd(); rV1(); rV2(); rFim(); rHist(); rMem(); rAdm(); rSide();
+  if (S.view === 'perfil' && !S.prof) openProfile(S.me, true);
+  rSideNav(); rStage(); rInd(); rV1(); rV2(); rFim(); rHist(); rMem(); rPerfil(); rAdm(); rSide();
   $$('.view').forEach(v => v.hidden = v.id !== 'view-' + S.view);
   try { const h = '#' + HASH[S.view]; if (location.hash !== h) history.replaceState(null, '', h) } catch (e) {}
 }
-function rSideNav() { const k = S.club, ph = S.x.ph, it = [['ind','Indicações'],['v1','1ª votação'],['v2','Final'],['fim','Livro da vez'],['hist','Já lemos'],['mem','Membros']]; if (isAdm()) it.push(['adm','Organização']);
+function rSideNav() { const k = S.club, ph = S.x.ph, it = [['ind','Indicações'],['v1','1ª votação'],['v2','Final'],['fim','Livro da vez'],['hist','Já lemos'],['mem','Membros'],['perfil','Livros que li']]; if (isAdm()) it.push(['adm','Organização']);
   $('#clubName').textContent = k.nome; document.title = k.nome + ' · Clube do Livro';
   $('#cCodeShow').textContent = k.codigo;
   $('#waLink').href = 'https://wa.me/?text=' + encodeURIComponent(`Bora pro clube do livro "${k.nome}"? Entra por aqui: ${inviteUrl()} (ou use o código ${k.codigo})`);
@@ -331,7 +334,7 @@ function rFim() { const {ph, F} = S.x, k = S.club, won = S.leit.find(l => l.cicl
     $('#conf').innerHTML = Array.from({length: 36}, (_, i) => `<i style="left:${(i * 29) % 100}%;background:${AVC[i % AVC.length]};animation-delay:${(i % 9) * .12}s"></i>`).join('') }
 }
 function rHist() { const h = S.leit; $('#histN').textContent = h.length + (h.length === 1 ? ' livro' : ' livros');
-  $('#hist').innerHTML = h.length ? h.map(x => `<li>${cover(x.titulo, x.autor || '', x.livro_key, x.capa)}<div><b>${esc(x.titulo)}</b><small>${esc(x.autor || '')}${x.indicado_por?.length ? ' · indicado por ' + esc(names(x.indicado_por)) : ''}</small></div><small class="mut">Ciclo ${esc(x.ciclo)}<br>${esc(fmtD(x.escolhido_em))}</small></li>`).join('') : '<li style="display:block;border:0"><div class="empty">Ainda nenhum. O primeiro sai deste ciclo.</div></li>' }
+  $('#hist').innerHTML = h.length ? h.map(x => `<li>${cover(x.titulo, x.autor || '', x.livro_key, x.capa)}<div><b>${esc(x.titulo)}</b><small>${esc(x.autor || '')}${x.indicado_por?.length ? ' · indicado por ' + esc(names(x.indicado_por)) : ''}</small></div><span class="hr"><small class="mut">Ciclo ${esc(x.ciclo)} · ${esc(fmtD(x.escolhido_em))}</small>${S.myRead.has(norm(x.titulo)) ? '<span class="tag ok">você leu ✓</span>' : `<button class="btn sm gh" data-markread="${esc(x.id)}">Marcar como lido</button>`}</span></li>`).join('') : '<li style="display:block;border:0"><div class="empty">Ainda nenhum. O primeiro sai deste ciclo.</div></li>' }
 function rMem() { const adm = isAdm(), v1 = new Set(S.voters[1]), v2 = new Set(S.voters[2]), ph = S.x.ph;
   $('#memN').textContent = S.members.length + (S.members.length === 1 ? ' pessoa' : ' pessoas');
   $('#mem').innerHTML = S.members.map(m => { const n = S.ind.filter(b => b.user_id === m.user_id).length, me = m.user_id === S.me;
@@ -339,7 +342,7 @@ function rMem() { const adm = isAdm(), v1 = new Set(S.voters[1]), v2 = new Set(S
       ph !== 'ind' ? `<span class="tag${v1.has(m.user_id) ? ' ok' : ''}">${v1.has(m.user_id) ? 'votou na 1ª' : 'não votou na 1ª'}</span>` : '',
       ph === 'v2' || ph === 'fim' ? `<span class="tag${v2.has(m.user_id) ? ' ok' : ''}">${v2.has(m.user_id) ? 'votou na final' : 'não votou na final'}</span>` : ''].join('');
     const acts = adm && !me ? `<div class="mact">${m.papel === 'admin' ? `<button class="btn sm gh" data-role="${esc(m.user_id)}" data-to="membro">Tirar de organizador</button>` : `<button class="btn sm gh" data-role="${esc(m.user_id)}" data-to="admin">Tornar organizador</button>`}<button class="btn sm gh" data-kick="${esc(m.user_id)}">Remover</button></div>` : '<span></span>';
-    return `<li>${avatar(m.user_id)}<div><b>${esc(S.names[m.user_id] || 'Alguém')}${me ? ' (você)' : ''}</b><div class="tags">${tags}</div></div>${acts}</li>` }).join('') }
+    return `<li><button class="asbtn0" data-prof="${esc(m.user_id)}" aria-label="Ver livros de ${esc(S.names[m.user_id] || 'Alguém')}">${avatar(m.user_id)}</button><div><button class="nmb" data-prof="${esc(m.user_id)}">${esc(S.names[m.user_id] || 'Alguém')}${me ? ' (você)' : ''}</button><div class="tags">${tags}<span class="tag lk">${S.readCount?.[m.user_id] ?? 0} lidos</span></div></div>${acts}</li>` }).join('') }
 function rAdm() { if (!isAdm()) return; const {L, F, ph} = S.x, k = S.club, won = S.leit.find(l => l.ciclo === k.ciclo);
   const keepR = $('#aRem').value; $('#aRem').innerHTML = L.length ? L.map(g => `<option value="${esc(g.key)}">${esc(g.titulo)}</option>`).join('') : '<option value="">Nenhum livro</option>'; if (keepR && L.some(g => g.key === keepR)) $('#aRem').value = keepR;
   const keepW = $('#aWin').value, opts = (ph === 'v2' || ph === 'fim') ? [...F].sort((a, b) => v2c(b.key) - v2c(a.key)) : [];
@@ -380,48 +383,53 @@ function rSide() { const {ph, L, F} = S.x, k = S.club, el = $('#side'), won = S.
 const gLink = g => `<a class="ext" href="https://www.google.com/search?tbm=bks&q=${encodeURIComponent(g.titulo + ' ' + (g.autor || ''))}" target="_blank" rel="noopener">Ver sinopse no Google Livros ↗</a>`;
 
 /* ============ BOOK SEARCH (autocomplete) ============ */
-let acT, acSeq = 0, acItems = [], acHi = -1;
-async function searchBooks(q) { const s = ++acSeq;
+async function fetchBooks(q) {
   const gb = async extra => { try { const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&country=BR' + extra + '&q=' + encodeURIComponent(q)); if (!r.ok) return [];
     const j = await r.json(); return (j.items || []).map(it => { const v = it.volumeInfo || {}; let c = v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || ''; c = c.replace(/^http:/, 'https:').replace('&edge=curl', '');
       return {titulo: v.title || '', autor: (v.authors || []).slice(0, 2).join(', '), capa: safeUrl(c), paginas: v.pageCount || null, ano: (v.publishedDate || '').slice(0, 4), pt: v.language === 'pt'} }) } catch (e) { return [] } };
   const [pt, all] = await Promise.all([gb('&langRestrict=pt'), gb('')]);
-  if (s !== acSeq) return;
   // edições em português primeiro; as outras só completam a lista
   let items = [...pt.filter(x => x.pt !== false), ...all.filter(x => x.pt), ...all.filter(x => !x.pt)];
   if (items.length < 3) { try { const r = await fetch('https://openlibrary.org/search.json?limit=8&lang=pt&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year,language&q=' + encodeURIComponent(q)); if (r.ok) { const j = await r.json();
     const ol = (j.docs || []).map(d => ({titulo: d.title || '', autor: (d.author_name || []).slice(0, 2).join(', '), capa: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null, paginas: d.number_of_pages_median || null, ano: d.first_publish_year || '', pt: (d.language || []).includes('por')}));
     items = [...items, ...ol.filter(x => x.pt), ...ol.filter(x => !x.pt)] } } catch (e) {} }
-  if (s !== acSeq) return;
-  const seen = new Set(); acItems = items.filter(x => x.titulo).map(x => ({...x, titulo: x.titulo.slice(0, 140), autor: x.autor.slice(0, 100)})).filter(x => { const k = norm(x.titulo) + '|' + norm(x.autor); if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 8);
-  acHi = -1; renderAC();
+  const seen = new Set();
+  return items.filter(x => x.titulo).map(x => ({...x, titulo: x.titulo.slice(0, 140), autor: x.autor.slice(0, 100)})).filter(x => { const k = norm(x.titulo) + '|' + norm(x.autor); if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 8);
 }
-function renderAC() { const a = $('#ac'), t = $('#iT');
-  const typed = t.value.trim(), own = `<button type="button" role="option" data-ac="-1" class="own"><span class="ownp">+</span><span><b>Usar “${esc(typed)}” como digitei</b><small>Bom para edições brasileiras que a busca não encontra</small></span></button>`;
-  if (!acItems.length) { a.innerHTML = own + '<p>Nada encontrado na busca. Pode indicar com o título que você digitou.</p>' }
-  else a.innerHTML = own + acItems.map((x, i) => `<button type="button" role="option" data-ac="${i}" class="${i === acHi ? 'hi' : ''}">${cover(x.titulo, x.autor, norm(x.titulo), x.capa)}<span><b>${esc(x.titulo)}</b><small>${esc(x.autor || 'Autor desconhecido')}${x.ano ? ' · ' + esc(x.ano) : ''}${x.pt ? '' : ' · outro idioma'}</small></span></button>`).join('');
-  a.hidden = false; t.setAttribute('aria-expanded', 'true') }
-function closeAC() { $('#ac').hidden = true; $('#iT').setAttribute('aria-expanded', 'false'); acSeq++ }
-function pickAC(i) {
-  if (i === -1) { closeAC(); dupCheck(); return $('#iA').focus() }
-  const x = acItems[i]; if (!x) return;
-  const typed = $('#iT').value.trim(), a = norm(typed), bb = norm(x.titulo);
-  // edição em outra língua com título diferente do digitado: fica o título em português e uma capa desenhada
-  const keep = !x.pt && a.length >= 4 && sim(a, bb) < .6 && !bb.includes(a) && !a.includes(bb);
-  const titulo = keep ? typed : x.titulo;
-  $('#iT').value = titulo; $('#iA').value = x.autor; S.pick = {titulo, capa: keep ? null : x.capa, paginas: x.paginas};
-  closeAC(); dupCheck(); $('#iP').focus();
-  if (keep) toast('Mantive o título em português e peguei o autor da edição estrangeira.');
+const ACS = [];
+function makeAC(o) {
+  const st = {items: [], hi: -1, seq: 0, timer: null, pick: null}, t = o.t, box = o.box;
+  const render = () => {
+    const own = `<button type="button" role="option" data-ac="-1" class="own"><span class="ownp">+</span><span><b>Usar “${esc(t.value.trim())}” como digitei</b><small>Bom para edições brasileiras que a busca não encontra</small></span></button>`;
+    box.innerHTML = own + (st.items.length ? st.items.map((x, i) => `<button type="button" role="option" data-ac="${i}" class="${i === st.hi ? 'hi' : ''}">${cover(x.titulo, x.autor, norm(x.titulo), x.capa)}<span><b>${esc(x.titulo)}</b><small>${esc(x.autor || 'Autor desconhecido')}${x.ano ? ' · ' + esc(x.ano) : ''}${x.pt ? '' : ' · outro idioma'}</small></span></button>`).join('') : '<p>Nada encontrado na busca. Pode usar o título que você digitou.</p>');
+    box.hidden = false; t.setAttribute('aria-expanded', 'true') };
+  st.close = () => { clearTimeout(st.timer); box.hidden = true; t.setAttribute('aria-expanded', 'false'); st.seq++ };
+  const pick = i => {
+    if (i === -1) { st.close(); o.onChange?.(); return o.a.focus() }
+    const x = st.items[i]; if (!x) return;
+    const typed = t.value.trim(), a = norm(typed), bb = norm(x.titulo);
+    // edição em outra língua com título diferente do digitado: fica o título em português e uma capa desenhada
+    const keep = !x.pt && a.length >= 4 && sim(a, bb) < .6 && !bb.includes(a) && !a.includes(bb);
+    const titulo = keep ? typed : x.titulo;
+    t.value = titulo; o.a.value = x.autor; st.pick = {titulo, capa: keep ? null : x.capa, paginas: x.paginas};
+    st.close(); o.onChange?.(); o.next?.focus();
+    if (keep) toast('Mantive o título em português e peguei o autor da edição estrangeira.');
+  };
+  st.current = () => st.pick && st.pick.titulo === t.value ? st.pick : null;
+  t.addEventListener('input', () => { const v = t.value.trim(); if (st.pick && st.pick.titulo !== t.value) st.pick = null; o.onChange?.(); clearTimeout(st.timer);
+    if (v.length < 3) return st.close();
+    st.timer = setTimeout(async () => { if (t.value.trim().length < 3 || document.activeElement !== t) return; const s = ++st.seq, items = await fetchBooks(v + (o.a.value ? ' ' + o.a.value : '')); if (s !== st.seq) return; st.items = items; st.hi = -1; render() }, 380) });
+  t.addEventListener('keydown', e => { if (box.hidden || !st.items.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); st.hi = (st.hi + (e.key === 'ArrowDown' ? 1 : -1) + st.items.length) % st.items.length; render() }
+    else if (e.key === 'Enter' && st.hi > -1) { e.preventDefault(); pick(st.hi) } else if (e.key === 'Escape') st.close() });
+  o.a.addEventListener('input', () => o.onChange?.());
+  box.addEventListener('mousedown', e => e.preventDefault());
+  box.addEventListener('click', e => { const b = e.target.closest('[data-ac]'); if (b) pick(+b.dataset.ac) });
+  ACS.push(st); return st;
 }
-$('#iT').addEventListener('input', () => { const v = $('#iT').value.trim(); if (S.pick && S.pick.titulo !== $('#iT').value) S.pick = null; dupCheck(); clearTimeout(acT);
-  if (v.length < 3) return closeAC(); acT = setTimeout(() => searchBooks(v + ($('#iA').value ? ' ' + $('#iA').value : '')), 380) });
-$('#iT').addEventListener('keydown', e => { if ($('#ac').hidden || !acItems.length) return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); acHi = (acHi + (e.key === 'ArrowDown' ? 1 : -1) + acItems.length) % acItems.length; renderAC() }
-  else if (e.key === 'Enter' && acHi > -1) { e.preventDefault(); pickAC(acHi) } else if (e.key === 'Escape') closeAC() });
-$('#iA').addEventListener('input', dupCheck);
-$('#ac').addEventListener('mousedown', e => e.preventDefault());
-$('#ac').addEventListener('click', e => { const b = e.target.closest('[data-ac]'); if (b) pickAC(+b.dataset.ac) });
-document.addEventListener('click', e => { if (!e.target.closest('.acw')) closeAC() });
+document.addEventListener('click', e => { if (!e.target.closest('.acw')) ACS.forEach(a => a.close()) });
+const acInd = makeAC({t: $('#iT'), a: $('#iA'), box: $('#ac'), next: $('#iP'), onChange: () => dupCheck()});
+const acRead = makeAC({t: $('#rT'), a: $('#rA'), box: $('#rAc'), next: $('#rC'), onChange: () => readDup()});
 
 /* ============ DEDUPE ============ */
 function findDup(t, a) { const k = norm(t); if (k.length < 2 || !S.x) return null; return S.x.L.find(g => same(g, k, norm(a))) || null }
@@ -439,7 +447,7 @@ async function addBook(t, a, p, capa, paginas) { t = t.trim(); a = (a || '').tri
   const g = findDup(t, a); if (g && g.por.includes(S.me)) return toast('Você já indicou esse livro.');
   const ok = await run(() => sb.from('indicacoes').insert({club_id: S.cid, ciclo: S.club.ciclo, user_id: S.me, titulo: t.slice(0, 140), autor: a.slice(0, 100), porque: (p || '').trim().slice(0, 400), capa: safeUrl(capa) || (g && safeUrl(g.capa)) || null, paginas: paginas || (g && g.paginas) || null}),
     g ? 'Somado a “' + g.titulo + '”: agora são ' + (g.por.length + 1) + ' indicações.' : 'Livro indicado!');
-  if (ok) { $('#fAdd').reset(); S.pick = null; $('#dup').hidden = true }
+  if (ok) { $('#fAdd').reset(); acInd.pick = null; $('#dup').hidden = true }
 }
 async function vote1(k) { if (phase() !== 'v1') return; const c = S.myV[1], n = c.includes(k) ? c.filter(x => x !== k) : [...c, k];
   if (n.length > 3) return toast('Você já escolheu 3. Tire um para trocar.');
@@ -452,7 +460,7 @@ async function vote2(k) { if (phase() !== 'v2') return; const prev = S.myV[2]; S
   if (!ok) { S.myV[2] = prev; render() } }
 function pick(k) { S.sel = k; render(); if (matchMedia('(max-width:900px)').matches) $('#side').classList.add('open') }
 function fromHash() { const h = location.hash.slice(1); return Object.keys(HASH).find(k => HASH[k] === h) }
-function go(v) { S.view = v; S.sel = null; $('#side').classList.remove('open'); render(); window.scrollTo({top: 0}) }
+function go(v) { if (v === 'perfil') return openProfile(S.me); S.view = v; S.sel = null; $('#side').classList.remove('open'); render(); window.scrollTo({top: 0}) }
 async function copy(text, ok) { try { await navigator.clipboard.writeText(text); toast(ok) } catch (e) { toast(text) } }
 const armed = {};
 function arm(btn, label, fn) { const id = btn.id || btn.dataset.kick || 'x'; if (armed[id] && Date.now() - armed[id] < 5000) { armed[id] = 0; btn.textContent = btn.dataset.label || btn.textContent; return fn() }
@@ -464,6 +472,7 @@ document.addEventListener('click', e => {
     if (x === 'logout') return logout();
     if (x === 'theme') { $('#dd').hidden = true; const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; LS.set('clube:tema', t); return applyTheme(t) }
     if (x === 'clubs') { $('#dd').hidden = true; return loadClubs().then(showClubs) }
+    if (x === 'myprof') { $('#dd').hidden = true; return openProfile(S.me) }
     if (x === 'rename') { $('#dd').hidden = true; $('#nName').value = S.profile?.nome || ''; return $('#dlgName').showModal() }
     if (x === 'invite') return copy(inviteUrl(), 'Link de convite copiado! Quem abrir cria a conta e já entra no clube.');
     const g = S.x?.L.find(y => y.key === S.sel) || S.x?.F.find(y => y.key === S.sel); if (!g) return;
@@ -480,9 +489,14 @@ document.addEventListener('click', e => {
   const ch = t.closest('#fChips .chip'); if (ch) { S.fI = ch.dataset.f; return render() }
   if (t.closest('[data-close]')) { $('#side').classList.remove('open'); S.sel = null; return render() }
   const ro = t.closest('[data-role]'); if (ro) return run(() => sb.from('club_members').update({papel: ro.dataset.to}).match({club_id: S.cid, user_id: ro.dataset.role}), ro.dataset.to === 'admin' ? 'Agora essa pessoa também organiza.' : 'Papel atualizado.');
+  const bg = t.closest('[data-go]'); if (bg) return go(bg.dataset.go);
+  const pf = t.closest('[data-prof]'); if (pf) return openProfile(pf.dataset.prof);
+  const mr = t.closest('[data-markread]'); if (mr) { const l = S.leit.find(x => x.id === mr.dataset.markread); if (l) addRead(l.titulo, l.autor, '', l.capa, null, null); return }
+  const st = t.closest('[data-star]'); if (st) { const n = +st.dataset.star; S.nota = S.nota === n ? 0 : n; return paintStars() }
+  const rr = t.closest('[data-unread]'); if (rr) return arm(rr, 'Confirmar', async () => { const {error} = await sb.from('lidos').delete().eq('id', rr.dataset.unread); if (error) return toast(errMsg(error)); toast('Tirado da sua estante.'); loadLidos(S.prof) });
   const kk = t.closest('[data-kick]'); if (kk) return arm(kk, 'Confirmar remoção', () => run(() => sb.from('club_members').delete().match({club_id: S.cid, user_id: kk.dataset.kick}), 'Pessoa removida do clube.'));
 });
-$('#fAdd').addEventListener('submit', e => { e.preventDefault(); closeAC(); const p = S.pick && S.pick.titulo === $('#iT').value ? S.pick : null; addBook($('#iT').value, $('#iA').value, $('#iP').value, p?.capa, p?.paginas) });
+$('#fAdd').addEventListener('submit', e => { e.preventDefault(); acInd.close(); const p = acInd.current(); addBook($('#iT').value, $('#iA').value, $('#iP').value, p?.capa, p?.paginas) });
 $('#q').addEventListener('input', e => { S.q = e.target.value; render() });
 window.addEventListener('hashchange', () => { const v = fromHash(); if (v && v !== S.view && S.club) { S.view = v; render() } });
 $('#fName').addEventListener('submit', async e => { if (e.submitter?.value !== 'ok') return; const n = $('#nName').value.trim().slice(0, 60); if (!n) return;
@@ -519,6 +533,38 @@ $('#aCode').addEventListener('click', e => arm(e.currentTarget, 'Clique de novo 
 $('#aDel').addEventListener('click', e => arm(e.currentTarget, 'Tem certeza? Clique de novo', async () => {
   const {error} = await sb.from('clubs').delete().eq('id', S.cid); if (error) return toast(errMsg(error));
   LS.set('clube:atual', null); await loadClubs(); showClubs(); toast('Clube excluído.') }));
+
+/* ============ ESTANTE PESSOAL ============ */
+S.lidos = null; S.prof = null; S.nota = 0; S.myRead = new Set(); S.readCount = {};
+const stars = n => n ? '<span class="stars-v" aria-label="' + n + ' de 5">' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i></span>' : '';
+function paintStars() { $$('#rStars [data-star]').forEach(b => { const on = +b.dataset.star <= S.nota; b.classList.toggle('on', on); b.setAttribute('aria-checked', +b.dataset.star === S.nota ? 'true' : 'false') });
+  $('#rStarsL').textContent = S.nota ? ['Não gostei', 'Mais ou menos', 'Bom', 'Muito bom', 'Amei!'][S.nota - 1] : 'Sem nota' }
+async function loadReadCounts() { const ids = S.members.map(m => m.user_id); if (!ids.length) return;
+  const {data} = await sb.from('lidos').select('user_id,titulo').in('user_id', ids);
+  S.readCount = {}; S.myRead = new Set(); (data || []).forEach(r => { S.readCount[r.user_id] = (S.readCount[r.user_id] || 0) + 1; if (r.user_id === S.me) S.myRead.add(norm(r.titulo)) }); if (S.club) { rMem(); rHist() } }
+async function loadLidos(uid) { const {data, error} = await sb.from('lidos').select('*').eq('user_id', uid).order('created_at', {ascending: false});
+  if (uid !== S.prof) return; if (error) toast(errMsg(error)); S.lidos = data || []; rPerfil(); loadReadCounts() }
+function openProfile(uid, quiet) { S.prof = uid; S.lidos = null; S.view = 'perfil'; S.sel = null; $('#side').classList.remove('open'); if (!quiet) { render(); window.scrollTo({top: 0}) } loadLidos(uid) }
+function rPerfil() { if (S.view !== 'perfil' || !S.prof) return; const uid = S.prof, mine = uid === S.me, L = S.lidos, nome = mine ? myName() : (S.names[uid] || 'Alguém');
+  const pg = (L || []).reduce((a, b) => a + (b.paginas || 0), 0), ns = (L || []).filter(b => b.nota), avg = ns.length ? (ns.reduce((a, b) => a + b.nota, 0) / ns.length).toFixed(1).replace('.', ',') : null;
+  $('#profHead').innerHTML = `${avatar(uid).replace('class="av"', 'class="av big"')}<div><h1>${esc(nome)}${mine ? ' <span class="pill">você</span>' : ''}</h1><p class="mut">${L ? `${L.length} livro${L.length === 1 ? '' : 's'} lido${L.length === 1 ? '' : 's'}${pg ? ' · ' + pg.toLocaleString('pt-BR') + ' páginas' : ''}${avg ? ' · nota média ' + avg : ''}` : 'Carregando…'}</p></div>${mine ? '' : '<button class="btn sm gh" data-go="mem">Ver membros</button>'}`;
+  $('#readAdd').hidden = !mine;
+  $('#readT').textContent = mine ? 'Minha estante' : 'Estante de ' + nome.split(' ')[0];
+  $('#readN').textContent = L ? L.length + (L.length === 1 ? ' livro' : ' livros') : '';
+  $('#gRead').innerHTML = !L ? '<div class="empty" style="grid-column:1/-1">Carregando…</div>' : L.length ? L.map(b => `<div class="rb">${mine ? `<button class="rm" data-unread="${esc(b.id)}" aria-label="Tirar ${esc(b.titulo)}">×</button>` : ''}${cover(b.titulo, b.autor, norm(b.titulo), b.capa)}<b>${esc(b.titulo)}</b><small>${esc(b.autor || 'Autor não informado')}</small>${stars(b.nota)}${b.comentario ? `<q>${esc(b.comentario)}</q>` : ''}</div>`).join('')
+    : `<div class="empty" style="grid-column:1/-1">${mine ? 'Sua estante está vazia. Adicione acima os livros que você já leu!' : nome.split(' ')[0] + ' ainda não adicionou livros.'}</div>`;
+}
+function readDup() { const d = $('#rDup'), k = norm($('#rT').value); const hit = k.length > 1 && (S.lidos || []).find(b => S.prof === S.me && sim(norm(b.titulo), k) >= .85);
+  d.hidden = !hit; if (hit) d.textContent = `“${hit.titulo}” já está na sua estante.` }
+async function addRead(titulo, autor, comentario, capa, paginas, nota) { titulo = (titulo || '').trim(); if (!titulo) return false;
+  if (S.myRead.has(norm(titulo))) { toast('Esse livro já está na sua estante.'); return false }
+  const {error} = await sb.from('lidos').insert({user_id: S.me, titulo: titulo.slice(0, 140), autor: (autor || '').trim().slice(0, 100), comentario: (comentario || '').trim().slice(0, 400), capa: safeUrl(capa), paginas: paginas || null, nota: nota || null});
+  if (error) { toast(errMsg(error)); return false }
+  toast('Adicionado à sua estante!'); S.myRead.add(norm(titulo)); if (S.prof === S.me) loadLidos(S.me); else loadReadCounts(); return true }
+$('#fRead').addEventListener('submit', async e => { e.preventDefault(); acRead.close(); const p = acRead.current(), b = e.submitter; if (b) b.disabled = true;
+  const ok = await addRead($('#rT').value, $('#rA').value, $('#rC').value, p?.capa, p?.paginas, S.nota); if (b) b.disabled = false;
+  if (ok) { $('#fRead').reset(); acRead.pick = null; S.nota = 0; paintStars(); $('#rDup').hidden = true } });
+$('#rStars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" role="radio" aria-checked="false" aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>`).join('') + '<span id="rStarsL" class="mut small">Sem nota</span>';
 
 /* ============ BOOT ============ */
 (async () => {

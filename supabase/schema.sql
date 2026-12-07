@@ -314,3 +314,27 @@ begin
 end $$;
 revoke execute on function public.auto_confirmar_email() from public, anon, authenticated;
 create trigger auto_confirmar_email before insert on auth.users for each row execute function public.auto_confirmar_email();
+
+-- ============ ESTANTE PESSOAL (livros que cada pessoa já leu) ============
+create table public.lidos (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  titulo text not null check (char_length(titulo) between 1 and 140),
+  autor text not null default '' check (char_length(autor) <= 100),
+  capa text check (capa is null or (capa like 'https://%' and char_length(capa) <= 500)),
+  paginas int check (paginas is null or paginas between 1 and 20000),
+  nota smallint check (nota is null or nota between 1 and 5),
+  comentario text not null default '' check (char_length(comentario) <= 400),
+  created_at timestamptz not null default now()
+);
+create index lidos_user_idx on public.lidos(user_id, created_at desc);
+alter table public.lidos enable row level security;
+-- quem está em algum clube com a pessoa vê a estante dela; só a dona mexe
+create policy "ver estantes do clube" on public.lidos for select to authenticated
+  using (user_id = (select auth.uid()) or public.shares_club(user_id));
+create policy "adicionar na própria estante" on public.lidos for insert to authenticated
+  with check (user_id = (select auth.uid()));
+create policy "editar a própria estante" on public.lidos for update to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "tirar da própria estante" on public.lidos for delete to authenticated
+  using (user_id = (select auth.uid()));

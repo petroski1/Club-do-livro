@@ -102,6 +102,7 @@
         <button class="me" id="bMe" aria-haspopup="true"><span data-myname class="nm"></span><span class="av" data-av></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="dd" id="dd" hidden>
           <button data-act="clubs">Meus clubes</button>
+          <button data-act="myprof">Meus livros lidos</button>
           <button data-act="rename">Mudar meu nome</button>
           <button data-act="theme" data-tmlabel>Modo escuro</button>
           <button data-act="logout">Sair</button>
@@ -165,9 +166,29 @@
       <section class="view" id="view-mem" hidden>
         <div class="card">
           <div class="ch"><h2>Membros</h2><span class="pill" id="memN"></span></div>
+          <p class="mut small" style="margin:-8px 0 10px">Toque no nome de alguém para ver os livros que a pessoa já leu.</p>
           <ul class="ml" id="mem"></ul>
           <div class="ab"><button class="btn gh" data-act="invite">Copiar link de convite</button><button class="btn dg" id="bLeave">Sair do clube</button></div>
         </div>
+      </section>
+
+      <section class="view" id="view-perfil" hidden>
+        <div class="card"><div class="ph" id="profHead"></div></div>
+        <div class="card mt" id="readAdd">
+          <div class="ch"><h2>Adicionar um livro que já li</h2></div>
+          <form id="fRead" autocomplete="off" class="rform">
+            <div class="row2 two-col">
+              <label class="f acw">Título do livro<input id="rT" required maxlength="140" placeholder="Digite e escolha na lista" role="combobox" aria-autocomplete="list" aria-controls="rAc" aria-expanded="false">
+                <div class="ac" id="rAc" role="listbox" hidden></div></label>
+              <label class="f">Autor(a)<input id="rA" maxlength="100" placeholder="Preenche sozinho"></label>
+            </div>
+            <div class="f"><span>Sua nota <span class="mut">(opcional)</span></span><div class="stars" id="rStars" role="radiogroup" aria-label="Nota de 1 a 5"></div></div>
+            <label class="f"><span>Comentário <span class="mut">(opcional)</span></span><textarea id="rC" maxlength="400" placeholder="O que achou?"></textarea></label>
+            <p class="dup bad" id="rDup" hidden></p>
+            <div><button class="btn" type="submit">Adicionar à minha estante</button></div>
+          </form>
+        </div>
+        <div class="card mt"><div class="ch"><h2 id="readT">Minha estante</h2><span class="pill" id="readN"></span></div><div class="grid" id="gRead"></div></div>
       </section>
 
       <section class="view" id="view-adm" hidden>
