@@ -27,8 +27,8 @@
     <div class="fan" id="fan" aria-hidden="true"></div>
     <h1>Escolham juntos o próximo livro do clube</h1>
     <ul class="feat">
-      <li><b>Indique até 3 livros</b><span>Repetidos se juntam sozinhos e as capas aparecem na hora.</span></li>
-      <li><b>Vote em 3, depois na final</b><span>Votos secretos até a rodada fechar.</span></li>
+      <li><b>Indique seus livros</b><span>Repetidos se juntam sozinhos e as capas aparecem na hora.</span></li>
+      <li><b>Vote, depois a final</b><span>Votos secretos até a rodada fechar.</span></li>
       <li><b>Guarde o que já leram</b><span>Histórico do clube, ciclo por ciclo.</span></li>
     </ul>
   </div>
@@ -143,7 +143,7 @@
 
       <section class="view" id="view-v1" hidden>
         <div class="card">
-          <div class="ch"><h2>Escolha até 3 livros</h2><span class="pill" id="v1N"></span></div>
+          <div class="ch"><h2 id="v1T">Escolha seus livros</h2><span class="pill" id="v1N"></span></div>
           <p class="note" id="v1Note"></p>
           <div class="grid" id="gV1"></div>
         </div>
@@ -197,6 +197,12 @@
           <div class="ag">
             <label class="f">Nome do clube<input id="aNome" maxlength="60"></label>
             <label class="f"><span id="aCurL">Fim da fase atual</span><input type="datetime-local" id="aCur"></label>
+          </div>
+          <h3>Quantidades</h3>
+          <div class="ag three">
+            <label class="f">Indicações por pessoa<input type="number" id="qInd" min="1" max="10" inputmode="numeric"></label>
+            <label class="f">Escolhas na 1ª votação<input type="number" id="qV1" min="1" max="10" inputmode="numeric"></label>
+            <label class="f">Livros na final<input type="number" id="qFin" min="2" max="10" inputmode="numeric"></label>
           </div>
           <h3>Duração de cada fase</h3>
           <div class="ag three">

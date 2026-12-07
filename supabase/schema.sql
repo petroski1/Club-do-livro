@@ -338,3 +338,38 @@ create policy "editar a própria estante" on public.lidos for update to authenti
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "tirar da própria estante" on public.lidos for delete to authenticated
   using (user_id = (select auth.uid()));
+
+-- ============ QUANTIDADES CONFIGURÁVEIS ============
+alter table public.clubs
+  add column max_ind int not null default 3 check (max_ind between 1 and 10),  -- indicações por pessoa
+  add column max_v1 int not null default 3 check (max_v1 between 1 and 10),    -- escolhas na 1ª votação
+  add column n_final int not null default 3 check (n_final between 2 and 10);  -- livros na final
+
+alter table public.votos drop constraint votos_check;
+alter table public.votos add constraint votos_check
+  check ((rodada = 1 and cardinality(escolhas) between 1 and 10) or (rodada = 2 and cardinality(escolhas) = 1));
+
+create or replace function public.limite_indicacoes() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare lim int;
+begin
+  perform pg_advisory_xact_lock(hashtext(new.club_id::text || new.user_id::text));
+  select max_ind into lim from public.clubs where id = new.club_id;
+  if (select count(*) from public.indicacoes where club_id = new.club_id and ciclo = new.ciclo and user_id = new.user_id) >= coalesce(lim, 3) then
+    raise exception 'Cada pessoa indica até % livro(s)', coalesce(lim, 3);
+  end if;
+  return new;
+end $$;
+
+create function public.limite_votos() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare lim int;
+begin
+  if new.rodada = 1 then
+    select max_v1 into lim from public.clubs where id = new.club_id;
+    if cardinality(new.escolhas) > coalesce(lim, 3) then raise exception 'Cada pessoa escolhe até % livro(s)', coalesce(lim, 3); end if;
+  end if;
+  return new;
+end $$;
+create trigger votos_limite before insert or update on public.votos for each row execute function public.limite_votos();
+revoke execute on function public.limite_indicacoes(), public.limite_votos() from public, anon, authenticated;

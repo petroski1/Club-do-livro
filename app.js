@@ -229,6 +229,8 @@ setInterval(() => { if (!S.cid || $('#scr-app').hidden) return; const ph = phase
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.cid) scheduleReload() });
 
 /* ============ CLUB LOGIC ============ */
+const MI = () => S.club?.max_ind || 3, MV = () => S.club?.max_v1 || 3, NF = () => S.club?.n_final || 3;
+const livros = n => n + (n === 1 ? ' livro' : ' livros');
 const isAdm = () => S.members.some(m => m.user_id === S.me && m.papel === 'admin');
 function phase() { const k = S.club; if (!k) return 'ind'; const n = Date.now();
   if (S.leit.some(l => l.ciclo === k.ciclo)) return 'fim';
@@ -249,7 +251,7 @@ function cands() { const rem = new Set(S.rem), G = [];
   });
   return G.filter(g => !rem.has(g.key)) }
 function finals(L) { const m = S.res[1]; const r = [...L].sort((a, b) => (m[b.key] || 0) - (m[a.key] || 0) || a.titulo.localeCompare(b.titulo));
-  const th = r[2] ? (m[r[2].key] || 0) : 0; return r.filter((g, i) => i < 3 || (th > 0 && (m[g.key] || 0) === th)) }
+  const n = NF(), th = r[n - 1] ? (m[r[n - 1].key] || 0) : 0; return r.filter((g, i) => i < n || (th > 0 && (m[g.key] || 0) === th)) }
 const v2c = k => S.res[2][k] || 0, v1c = k => S.res[1][k] || 0;
 const mine = () => S.ind.filter(b => b.user_id === S.me);
 function leaders() { const {F} = S.x; const mx = Math.max(0, ...F.map(g => v2c(g.key))); return F.filter(g => v2c(g.key) === mx) }
@@ -279,7 +281,7 @@ const inviteUrl = () => location.origin + location.pathname + '?c=' + encodeURIC
 function rStage() { const k = S.club, ph = phase(), i = PH.findIndex(p => p.id === ph), won = S.leit.find(l => l.ciclo === k.ciclo);
   const end = PH[i].e && k[PH[i].e], left = end ? ms(end) - Date.now() : 0;
   $('#stTitle').textContent = {ind: 'Indicações abertas', v1: '1ª votação aberta', v2: 'Votação final aberta', fim: won ? 'Temos o livro da vez!' : 'Votação encerrada'}[ph];
-  $('#stSub').textContent = {ind: 'Cada pessoa indica até 3 livros. Livros repetidos se juntam sozinhos.', v1: 'Escolha os 3 livros que você mais quer ler. Os 3 mais votados vão para a final.', v2: 'Os mais votados da 1ª rodada disputam. Cada pessoa vota em 1.', fim: won ? `“${won.titulo}” é a leitura do ciclo ${k.ciclo}. Boa leitura!` : 'Quem organiza confirma o vencedor.'}[ph];
+  $('#stSub').textContent = {ind: `Cada pessoa indica até ${livros(MI())}. Livros repetidos se juntam sozinhos.`, v1: `Escolha ${MV() === 1 ? 'o livro' : 'os ' + MV() + ' livros'} que você mais quer ler. Os ${NF()} mais votados vão para a final.`, v2: 'Os mais votados da 1ª rodada disputam. Cada pessoa vota em 1.', fim: won ? `“${won.titulo}” é a leitura do ciclo ${k.ciclo}. Boa leitura!` : 'Quem organiza confirma o vencedor.'}[ph];
   $('#clock').hidden = !(left > 0); $('#clockN').textContent = dur(left); $('#clockL').textContent = 'para fechar';
   $('#steps').innerHTML = PH.map((p, j) => { const done = j < i || (ph === 'fim' && won && j === i);
     return `<li class="${done ? 'done' : j === i ? 'now' : ''}"><i>${done ? '✓' : j + 1}</i><span><b>${p.n}</b><small>${p.e ? (k[p.e] ? (j < i ? 'fechou ' : 'até ') + esc(fmt(k[p.e])) : 'sem prazo') : (won ? esc(won.titulo) : 'a definir')}</small></span></li>` }).join('');
@@ -289,11 +291,11 @@ function rStage() { const k = S.club, ph = phase(), i = PH.findIndex(p => p.id =
 function bkCard(g, extra = '') { const n = g.por.length;
   return `<button class="bk${S.sel === g.key ? ' cur' : ''}" data-k="${esc(g.key)}">${n > 1 ? `<span class="badge rep">${n}× indicado</span>` : ''}${cover(g.titulo, g.autor, g.key, g.capa)}<b>${esc(g.titulo)}</b><small>${esc(g.autor || 'Autor não informado')}</small>${extra}</button>` }
 function rInd() { const {ph, L} = S.x, m = mine(), open = ph === 'ind';
-  $('#mineN').textContent = m.length + ' de 3';
-  $('#slots').innerHTML = [0, 1, 2].map(i => m[i] ? `<div class="slotw">${open ? `<button class="rm" data-rm="${esc(m[i].id)}" aria-label="Tirar ${esc(m[i].titulo)}">×</button>` : ''}${cover(m[i].titulo, m[i].autor, norm(m[i].titulo), m[i].capa)}</div>` : `<div class="slot">${open ? 'Indicação ' + (i + 1) : '—'}</div>`).join('');
-  const full = m.length >= 3, dis = !open || full;
+  $('#mineN').textContent = m.length + ' de ' + MI();
+  $('#slots').innerHTML = Array.from({length: Math.max(MI(), m.length)}, (_, i) => i).map(i => m[i] ? `<div class="slotw">${open ? `<button class="rm" data-rm="${esc(m[i].id)}" aria-label="Tirar ${esc(m[i].titulo)}">×</button>` : ''}${cover(m[i].titulo, m[i].autor, norm(m[i].titulo), m[i].capa)}</div>` : `<div class="slot">${open ? 'Indicação ' + (i + 1) : '—'}</div>`).join('');
+  const full = m.length >= MI(), dis = !open || full;
   ['#iT', '#iA', '#iP', '#bAdd'].forEach(s => $(s).disabled = dis);
-  $('#bAdd').textContent = !open ? 'Indicações fechadas' : full ? 'Você já indicou 3' : 'Indicar livro';
+  $('#bAdd').textContent = !open ? 'Indicações fechadas' : full ? 'Você já indicou ' + livros(MI()) : 'Indicar livro';
   const ppl = new Set(S.ind.map(b => b.user_id)).size, extra = S.ind.length - L.length - S.rem.length;
   $('#allInfo').textContent = L.length ? `${L.length} livro${L.length > 1 ? 's' : ''} de ${ppl} pessoa${ppl > 1 ? 's' : ''}` + (extra > 0 ? ` · ${extra} repetição${extra > 1 ? 'ões juntadas' : ' juntada'} automaticamente` : '') : '';
   $$('#fChips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === S.fI));
@@ -303,10 +305,11 @@ function rInd() { const {ph, L} = S.x, m = mine(), open = ph === 'ind';
 }
 function voteCard(g, on, label, dis, cnt, cls = '') { return `<div class="vote${on ? ' on' : ''} ${cls}">${bkCard(g, cnt != null ? `<span class="cnt">${cnt} voto${cnt === 1 ? '' : 's'}</span>` : '')}<button class="vb${on ? ' on' : ''}" data-vk="${esc(g.key)}" ${dis ? 'disabled' : ''}>${label}</button></div>` }
 function rV1() { const {ph, L, F} = S.x, c = S.myV[1], open = ph === 'v1', after = ph === 'v2' || ph === 'fim', fk = new Set(F.map(g => g.key)), nv = S.voters[1].length;
-  $('#v1N').textContent = after ? nv + ' votaram' : c.length + ' de 3 escolhidos';
+  $('#v1T').textContent = 'Escolha até ' + livros(MV());
+  $('#v1N').textContent = after ? nv + ' votaram' : c.length + ' de ' + MV() + ' escolhidos';
   $('#v1Note').textContent = ph === 'ind' ? 'A votação abre quando as indicações fecharem. Por enquanto dá para ver a lista.'
-    : open ? `Toque em “Escolher” em até 3 livros. Seu voto é salvo na hora e dá para trocar até o prazo. ${nv} de ${S.members.length} já votaram; a contagem só aparece quando a votação fechar.`
-    : `Votação encerrada com ${nv} voto${nv === 1 ? '' : 's'}. Os destacados foram para a final${F.length > 3 ? ' (empate no 3º lugar: todos entraram)' : ''}.`;
+    : open ? `Toque em “Escolher” em até ${livros(MV())}. Seu voto é salvo na hora e dá para trocar até o prazo. ${nv} de ${S.members.length} já votaram; a contagem só aparece quando a votação fechar.`
+    : `Votação encerrada com ${nv} voto${nv === 1 ? '' : 's'}. Os destacados foram para a final${F.length > NF() ? ` (empate no ${NF()}º lugar: todos entraram)` : ''}.`;
   let V = L.filter(match); if (after) V = [...V].sort((a, b) => v1c(b.key) - v1c(a.key));
   $('#gV1').innerHTML = V.length ? V.map(g => { const on = c.includes(g.key);
     return after ? voteCard(g, fk.has(g.key), fk.has(g.key) ? 'Finalista' : 'Fora da final', true, v1c(g.key), fk.has(g.key) ? '' : 'out')
@@ -314,7 +317,7 @@ function rV1() { const {ph, L, F} = S.x, c = S.myV[1], open = ph === 'v1', after
 }
 function rV2() { const {ph, F} = S.x, c = S.myV[2][0], open = ph === 'v2', nv = S.voters[2].length;
   $('#v2N').textContent = open || ph === 'fim' ? F.length + ' finalistas' : '';
-  if (ph === 'ind' || ph === 'v1') { $('#v2Note').textContent = 'Os 3 mais votados da 1ª votação aparecem aqui quando ela fechar. Se houver empate no 3º lugar, todos os empatados entram.'; $('#gV2').innerHTML = '<div class="empty" style="grid-column:1/-1">Aguardando a 1ª votação.</div>'; return }
+  if (ph === 'ind' || ph === 'v1') { $('#v2Note').textContent = `Os ${NF()} mais votados da 1ª votação aparecem aqui quando ela fechar. Se houver empate no ${NF()}º lugar, todos os empatados entram.`; $('#gV2').innerHTML = '<div class="empty" style="grid-column:1/-1">Aguardando a 1ª votação.</div>'; return }
   $('#v2Note').textContent = open ? `Escolha 1 livro. Dá para trocar até o prazo. ${nv} de ${S.members.length} já votaram.` : `Votação final encerrada com ${nv} voto${nv === 1 ? '' : 's'}.`;
   $('#gV2').innerHTML = F.filter(match).map(g => voteCard(g, c === g.key, c === g.key ? 'Seu voto ✓' : 'Votar neste', !open, ph === 'fim' ? v2c(g.key) : null)).join('') || '<div class="empty" style="grid-column:1/-1">Nenhum finalista.</div>';
 }
@@ -338,7 +341,7 @@ function rHist() { const h = S.leit; $('#histN').textContent = h.length + (h.len
 function rMem() { const adm = isAdm(), v1 = new Set(S.voters[1]), v2 = new Set(S.voters[2]), ph = S.x.ph;
   $('#memN').textContent = S.members.length + (S.members.length === 1 ? ' pessoa' : ' pessoas');
   $('#mem').innerHTML = S.members.map(m => { const n = S.ind.filter(b => b.user_id === m.user_id).length, me = m.user_id === S.me;
-    const tags = [m.papel === 'admin' ? '<span class="tag adm">organiza</span>' : '', `<span class="tag${n ? ' ok' : ''}">indicou ${n}/3</span>`,
+    const tags = [m.papel === 'admin' ? '<span class="tag adm">organiza</span>' : '', `<span class="tag${n ? ' ok' : ''}">indicou ${n}/${MI()}</span>`,
       ph !== 'ind' ? `<span class="tag${v1.has(m.user_id) ? ' ok' : ''}">${v1.has(m.user_id) ? 'votou na 1ª' : 'não votou na 1ª'}</span>` : '',
       ph === 'v2' || ph === 'fim' ? `<span class="tag${v2.has(m.user_id) ? ' ok' : ''}">${v2.has(m.user_id) ? 'votou na final' : 'não votou na final'}</span>` : ''].join('');
     const acts = adm && !me ? `<div class="mact">${m.papel === 'admin' ? `<button class="btn sm gh" data-role="${esc(m.user_id)}" data-to="membro">Tirar de organizador</button>` : `<button class="btn sm gh" data-role="${esc(m.user_id)}" data-to="admin">Tornar organizador</button>`}<button class="btn sm gh" data-kick="${esc(m.user_id)}">Remover</button></div>` : '<span></span>';
@@ -357,11 +360,12 @@ function rAdm() { if (!isAdm()) return; const {L, F, ph} = S.x, k = S.club, won 
   fillAdm();
 }
 let admFilledFor = null;
-function fillAdm() { const k = S.club, sig = JSON.stringify([k.id, k.nome, k.fim_ind, k.fim_v1, k.fim_v2, k.dur_ind, k.dur_v1, k.dur_v2, k.encontro, k.encontro_local, phase()]);
+function fillAdm() { const k = S.club, sig = JSON.stringify([k.id, k.nome, k.fim_ind, k.fim_v1, k.fim_v2, k.dur_ind, k.dur_v1, k.dur_v2, k.max_ind, k.max_v1, k.n_final, k.encontro, k.encontro_local, phase()]);
   if (admFilledFor === sig || $('#view-adm').contains(document.activeElement)) return; admFilledFor = sig;
   const ph = phase(), i = PH.findIndex(p => p.id === ph);
   $('#aNome').value = k.nome; $('#aCur').value = ph === 'fim' ? '' : toLocalInput(k[PH[i].e]);
   $('#dInd').value = k.dur_ind; $('#dV1').value = k.dur_v1; $('#dV2').value = k.dur_v2;
+  $('#qInd').value = k.max_ind || 3; $('#qV1').value = k.max_v1 || 3; $('#qFin').value = k.n_final || 3;
   $('#aMeet').value = toLocalInput(k.encontro); $('#aMeetL').value = k.encontro_local || '' }
 function rSide() { const {ph, L, F} = S.x, k = S.club, el = $('#side'), won = S.leit.find(l => l.ciclo === k.ciclo);
   const g = L.find(x => x.key === S.sel) || (S.sel && F.find(x => x.key === S.sel));
@@ -369,12 +373,12 @@ function rSide() { const {ph, L, F} = S.x, k = S.club, el = $('#side'), won = S.
     if (won && !S.sel) { el.innerHTML = `<button class="x" data-close aria-label="Fechar">×</button>${cover(won.titulo, won.autor || '', won.livro_key, won.capa)}<span class="au">Livro da vez · ciclo ${esc(k.ciclo)}</span><h2>${esc(won.titulo)}</h2><span class="au">${esc(won.autor || '')}</span>${gLink(won)}`; return }
     const st = PH.findIndex(p => p.id === ph);
     el.innerHTML = `<button class="x" data-close aria-label="Fechar">×</button><h2 style="margin:8px 0 4px">Como funciona</h2><span class="au">Toque em um livro para ver os detalhes</span><div class="howto now">
-      ${[['Indique até 3', `Você tem ${k.dur_ind}h. Se alguém já indicou o mesmo livro, conta como mais uma indicação.`], ['Vote em 3', `Por ${k.dur_v1}h, cada pessoa escolhe os 3 que mais quer ler. Ninguém vê a contagem antes de fechar.`], ['Final entre os 3', `Os 3 mais votados vão para a final, com ${k.dur_v2}h para votar em 1.`], ['Livro da vez', 'O vencedor aparece aqui e vai para a lista “Já lemos”.']]
+      ${[['Indique até ' + MI(), `Você tem ${k.dur_ind}h. Se alguém já indicou o mesmo livro, conta como mais uma indicação.`], ['Vote em ' + MV(), `Por ${k.dur_v1}h, cada pessoa escolhe até ${livros(MV())}. Ninguém vê a contagem antes de fechar.`], ['Final entre os ' + NF(), `Os ${NF()} mais votados vão para a final, com ${k.dur_v2}h para votar em 1.`], ['Livro da vez', 'O vencedor aparece aqui e vai para a lista “Já lemos”.']]
         .map(([b, s], i) => `<div class="${i === st ? 'on' : ''}"><i>${i + 1}</i><p style="margin:0"><b>${b}</b><span>${esc(s)}</span></p></div>`).join('')}</div>`; return }
   const show1 = ph === 'v2' || ph === 'fim', inF = F.some(x => x.key === g.key), isMine = g.por.includes(S.me);
   let act = '';
-  if (ph === 'ind') act = isMine ? `<button class="btn gh" data-act="unmine">Tirar minha indicação</button>` : mine().length < 3 ? `<button class="btn" data-act="addme">Indicar também</button>` : '';
-  if (ph === 'v1') { const on = S.myV[1].includes(g.key); act = !on && S.myV[1].length >= 3 ? `<button class="btn gh" disabled>Você já escolheu 3</button>` : `<button class="btn${on ? ' gh' : ''}" data-act="v1">${on ? 'Tirar do meu voto' : 'Escolher este'}</button>` }
+  if (ph === 'ind') act = isMine ? `<button class="btn gh" data-act="unmine">Tirar minha indicação</button>` : mine().length < MI() ? `<button class="btn" data-act="addme">Indicar também</button>` : '';
+  if (ph === 'v1') { const on = S.myV[1].includes(g.key); act = !on && S.myV[1].length >= MV() ? `<button class="btn gh" disabled>Você já escolheu ${MV()}</button>` : `<button class="btn${on ? ' gh' : ''}" data-act="v1">${on ? 'Tirar do meu voto' : 'Escolher este'}</button>` }
   if (ph === 'v2' && inF) act = S.myV[2][0] === g.key ? `<button class="btn gh" disabled>Seu voto ✓</button>` : `<button class="btn" data-act="v2">Votar neste</button>`;
   el.innerHTML = `<button class="x" data-close aria-label="Fechar">×</button>${cover(g.titulo, g.autor, g.key, g.capa)}<h2>${esc(g.titulo)}</h2><span class="au">${esc(g.autor || 'Autor não informado')}${g.paginas ? ' · ' + esc(g.paginas) + ' páginas' : ''}</span>
    <div class="stats"><div><b>${g.por.length}</b><small>Indicações</small></div><div><b>${show1 ? v1c(g.key) : '—'}</b><small>1ª votação</small></div><div><b>${ph === 'fim' && inF ? v2c(g.key) : '—'}</b><small>Final</small></div></div>
@@ -443,17 +447,17 @@ async function run(fn, ok) { if (S.busy) return false; S.busy = true;
   catch (e) { toast(errMsg(e)); return false } finally { S.busy = false } }
 async function addBook(t, a, p, capa, paginas) { t = t.trim(); a = (a || '').trim(); if (!t) return;
   if (phase() !== 'ind') return toast('As indicações estão fechadas.');
-  if (mine().length >= 3) return toast('Cada pessoa indica até 3 livros.');
+  if (mine().length >= MI()) return toast('Cada pessoa indica até ' + livros(MI()) + '.');
   const g = findDup(t, a); if (g && g.por.includes(S.me)) return toast('Você já indicou esse livro.');
   const ok = await run(() => sb.from('indicacoes').insert({club_id: S.cid, ciclo: S.club.ciclo, user_id: S.me, titulo: t.slice(0, 140), autor: a.slice(0, 100), porque: (p || '').trim().slice(0, 400), capa: safeUrl(capa) || (g && safeUrl(g.capa)) || null, paginas: paginas || (g && g.paginas) || null}),
     g ? 'Somado a “' + g.titulo + '”: agora são ' + (g.por.length + 1) + ' indicações.' : 'Livro indicado!');
   if (ok) { $('#fAdd').reset(); acInd.pick = null; $('#dup').hidden = true }
 }
 async function vote1(k) { if (phase() !== 'v1') return; const c = S.myV[1], n = c.includes(k) ? c.filter(x => x !== k) : [...c, k];
-  if (n.length > 3) return toast('Você já escolheu 3. Tire um para trocar.');
+  if (n.length > MV()) return toast('Você já escolheu ' + MV() + '. Tire um para trocar.');
   const prev = S.myV[1]; S.myV[1] = n; render();
   const ok = await run(() => n.length ? sb.from('votos').upsert({club_id: S.cid, ciclo: S.club.ciclo, rodada: 1, user_id: S.me, escolhas: n, updated_at: new Date().toISOString()}, {onConflict: 'club_id,ciclo,rodada,user_id'})
-    : sb.from('votos').delete().match({club_id: S.cid, ciclo: S.club.ciclo, rodada: 1, user_id: S.me}), n.length === 3 ? 'Voto salvo! Seus 3 livros estão escolhidos.' : null);
+    : sb.from('votos').delete().match({club_id: S.cid, ciclo: S.club.ciclo, rodada: 1, user_id: S.me}), n.length === MV() ? 'Voto salvo! Seus ' + livros(MV()) + ' estão escolhidos.' : null);
   if (!ok) { S.myV[1] = prev; render() } }
 async function vote2(k) { if (phase() !== 'v2') return; const prev = S.myV[2]; S.myV[2] = [k]; render();
   const ok = await run(() => sb.from('votos').upsert({club_id: S.cid, ciclo: S.club.ciclo, rodada: 2, user_id: S.me, escolhas: [k], updated_at: new Date().toISOString()}, {onConflict: 'club_id,ciclo,rodada,user_id'}), 'Voto registrado!');
@@ -513,7 +517,10 @@ function planFrom(i, endMs, d) { const p = {}, keys = ['fim_ind', 'fim_v1', 'fim
   p[keys[i]] = new Date(endMs).toISOString(); for (let j = i + 1; j < 3; j++) { t += ds[j] * 36e5; p[keys[j]] = new Date(t).toISOString() } return p }
 $('#aSave').addEventListener('click', () => { const k = S.club, ph = phase(), i = PH.findIndex(p => p.id === ph);
   const d = {dur_ind: clampH($('#dInd').value), dur_v1: clampH($('#dV1').value), dur_v2: clampH($('#dV2').value)};
-  const patch = {nome: $('#aNome').value.trim().slice(0, 60) || k.nome, ...d, encontro: fromLocalInput($('#aMeet').value), encontro_local: $('#aMeetL').value.trim().slice(0, 120)};
+  const q = (id, lo, hi, def) => Math.min(hi, Math.max(lo, Math.round(+$(id).value || def)));
+  const qs = {max_ind: q('#qInd', 1, 10, 3), max_v1: q('#qV1', 1, 10, 3), n_final: q('#qFin', 2, 10, 3)};
+  if (qs.max_ind < (k.max_ind || 3) && S.members.some(m => S.ind.filter(b => b.user_id === m.user_id).length > qs.max_ind)) toast('Atenção: quem já indicou mais que ' + qs.max_ind + ' continua com as indicações que fez.');
+  const patch = {nome: $('#aNome').value.trim().slice(0, 60) || k.nome, ...d, ...qs, encontro: fromLocalInput($('#aMeet').value), encontro_local: $('#aMeetL').value.trim().slice(0, 120)};
   if (ph !== 'fim') { const v = $('#aCur').value, end = v ? new Date(v).getTime() : (ms(k[PH[i].e]) || Date.now() + d[PH[i].d] * 36e5);
     if (end <= Date.now()) return toast('O fim da fase atual precisa ser no futuro. Para fechar agora, use “Encerrar fase atual agora”.');
     Object.assign(patch, planFrom(i, end, d)) }
