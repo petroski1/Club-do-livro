@@ -50,7 +50,8 @@ function errMsg(e) {
   const m = e?.message || String(e || '');
   if (/row-level security/i.test(m)) return 'Não deu: essa fase pode ter fechado ou você não tem permissão.';
   if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
-  if (/Email not confirmed/i.test(m)) return 'Confirme seu e-mail antes de entrar (veja a caixa de entrada e o spam).';
+  if (/Email not confirmed/i.test(m)) return 'Sua conta foi criada antes da mudança. Peça para quem cuida do site liberar seu e-mail.';
+  if (/sending.*email|email rate limit/i.test(m)) return 'O cadastro está temporariamente bloqueado pelo envio de e-mails. Tente de novo em alguns minutos.';
   if (/already registered|already been registered/i.test(m)) return 'Esse e-mail já tem conta. Use “Entrar”.';
   if (/Password should be at least/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (/rate limit|too many|security purposes/i.test(m)) return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.';
@@ -95,7 +96,7 @@ $('#fAuth').addEventListener('submit', async e => {
       const {data, error} = await sb.auth.signUp({email, password: pass, options: {data: {nome}, emailRedirectTo: location.origin + location.pathname}});
       if (error) throw error;
       if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('already registered');
-      if (!data.session) authMsg('Conta criada! Enviamos um link para ' + email + '. Abra o e-mail (veja o spam também) e depois entre aqui.', true);
+      if (!data.session) { const r = await sb.auth.signInWithPassword({email, password: pass}); if (r.error) throw r.error }
     } else {
       const {error} = await sb.auth.signInWithPassword({email, password: pass}); if (error) throw error;
     }
@@ -257,6 +258,8 @@ function rSideNav() { const k = S.club, ph = S.x.ph, it = [['ind','Indicações'
   $('#cCodeShow').textContent = k.codigo;
   $('#waLink').href = 'https://wa.me/?text=' + encodeURIComponent(`Bora pro clube do livro "${k.nome}"? Entra por aqui: ${inviteUrl()} (ou use o código ${k.codigo})`);
   $('#navItems').innerHTML = it.map(([v, n], j) => `${j === 4 ? '<div class="nsep"></div>' : ''}<button class="nb${S.view === v ? ' on' : ''}" data-v="${v}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[v]}</svg>${n}${v === ph ? '<span class="dot">agora</span>' : ''}</button>`).join('');
+  const nav = $('.nav'), on = $('.nb.on');
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.clientWidth / 2 + on.offsetWidth / 2;
 }
 const inviteUrl = () => location.origin + location.pathname + '?c=' + encodeURIComponent(S.club.codigo);
 function rStage() { const k = S.club, ph = phase(), i = PH.findIndex(p => p.id === ph), won = S.leit.find(l => l.ciclo === k.ciclo);
@@ -357,7 +360,7 @@ function rSide() { const {ph, L, F} = S.x, k = S.club, el = $('#side'), won = S.
   const show1 = ph === 'v2' || ph === 'fim', inF = F.some(x => x.key === g.key), isMine = g.por.includes(S.me);
   let act = '';
   if (ph === 'ind') act = isMine ? `<button class="btn gh" data-act="unmine">Tirar minha indicação</button>` : mine().length < 3 ? `<button class="btn" data-act="addme">Indicar também</button>` : '';
-  if (ph === 'v1') { const on = S.myV[1].includes(g.key); act = `<button class="btn${on ? ' gh' : ''}" data-act="v1">${on ? 'Tirar do meu voto' : 'Escolher (' + S.myV[1].length + '/3)'}</button>` }
+  if (ph === 'v1') { const on = S.myV[1].includes(g.key); act = !on && S.myV[1].length >= 3 ? `<button class="btn gh" disabled>Você já escolheu 3</button>` : `<button class="btn${on ? ' gh' : ''}" data-act="v1">${on ? 'Tirar do meu voto' : 'Escolher este'}</button>` }
   if (ph === 'v2' && inF) act = S.myV[2][0] === g.key ? `<button class="btn gh" disabled>Seu voto ✓</button>` : `<button class="btn" data-act="v2">Votar neste</button>`;
   el.innerHTML = `<button class="x" data-close aria-label="Fechar">×</button>${cover(g.titulo, g.autor, g.key, g.capa)}<h2>${esc(g.titulo)}</h2><span class="au">${esc(g.autor || 'Autor não informado')}${g.paginas ? ' · ' + esc(g.paginas) + ' páginas' : ''}</span>
    <div class="stats"><div><b>${g.por.length}</b><small>Indicações</small></div><div><b>${show1 ? v1c(g.key) : '—'}</b><small>1ª votação</small></div><div><b>${ph === 'fim' && inF ? v2c(g.key) : '—'}</b><small>Final</small></div></div>

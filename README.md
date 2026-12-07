@@ -18,6 +18,6 @@ As fases mudam sozinhas pelo relógio. Quem organiza pode mudar a duração de c
 
 ## Deploy
 - **Vercel:** importar este repositório, framework "Other", sem comando de build.
-- **Supabase** (projeto `club-do-livro`): em Authentication → URL Configuration, coloque o endereço do Vercel em "Site URL" e em "Redirect URLs". Em Authentication → Sign In / Providers → Email, desligue "Confirm email" (ou configure um SMTP próprio, porque o envio padrão só manda poucos e-mails por hora).
+- **Supabase** (projeto `club-do-livro`): não há validação de e-mail. Toda conta nova já nasce confirmada por um gatilho no banco. Para o Supabase também não tentar mandar o e-mail de validação, desligue "Confirm email" em Authentication → Sign In / Providers → Email.
 
 A chave usada no `app.js` é a chave pública (anon) do Supabase: ela pode ficar no código porque todo acesso passa pelas regras de segurança do banco.

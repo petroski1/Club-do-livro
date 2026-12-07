@@ -303,3 +303,14 @@ revoke execute on function public.novo_ciclo(uuid) from public, anon;
 grant execute on function public.novo_ciclo(uuid) to authenticated;
 revoke execute on function public.criar_clube(text) from public, anon;
 grant execute on function public.criar_clube(text) to authenticated;
+
+-- ============ SEM VALIDAÇÃO DE E-MAIL ============
+-- Toda conta nova já nasce confirmada (o clube não usa o e-mail de validação)
+create function public.auto_confirmar_email() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.email_confirmed_at is null then new.email_confirmed_at := now(); end if;
+  return new;
+end $$;
+revoke execute on function public.auto_confirmar_email() from public, anon, authenticated;
+create trigger auto_confirmar_email before insert on auth.users for each row execute function public.auto_confirmar_email();
