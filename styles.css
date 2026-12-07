@@ -279,3 +279,6 @@ dialog h2{font-size:19px}
 @media(max-width:600px){.who [data-myname]{display:none}.clubs-top .logo{white-space:nowrap;font-size:17px}}
 .tag{white-space:nowrap}
 @media(max-width:640px){.ml li{grid-template-columns:40px minmax(0,1fr)}.ml .mact{grid-column:2;justify-content:flex-start}.ml li>span:last-child:empty{display:none}}
+
+.ac .own{border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:4px}
+.ownp{width:38px;aspect-ratio:2/3;border:2px dashed var(--line);border-radius:4px;display:grid;place-items:center;font-size:20px;color:var(--chipi)}

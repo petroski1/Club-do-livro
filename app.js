@@ -397,11 +397,22 @@ async function searchBooks(q) { const s = ++acSeq;
   acHi = -1; renderAC();
 }
 function renderAC() { const a = $('#ac'), t = $('#iT');
-  if (!acItems.length) { a.innerHTML = '<p>Nada encontrado. Pode continuar digitando e indicar assim mesmo.</p>' }
-  else a.innerHTML = acItems.map((x, i) => `<button type="button" role="option" data-ac="${i}" class="${i === acHi ? 'hi' : ''}">${cover(x.titulo, x.autor, norm(x.titulo), x.capa)}<span><b>${esc(x.titulo)}</b><small>${esc(x.autor || 'Autor desconhecido')}${x.ano ? ' · ' + esc(x.ano) : ''}${x.pt ? '' : ' · outro idioma'}</small></span></button>`).join('');
+  const typed = t.value.trim(), own = `<button type="button" role="option" data-ac="-1" class="own"><span class="ownp">+</span><span><b>Usar “${esc(typed)}” como digitei</b><small>Bom para edições brasileiras que a busca não encontra</small></span></button>`;
+  if (!acItems.length) { a.innerHTML = own + '<p>Nada encontrado na busca. Pode indicar com o título que você digitou.</p>' }
+  else a.innerHTML = own + acItems.map((x, i) => `<button type="button" role="option" data-ac="${i}" class="${i === acHi ? 'hi' : ''}">${cover(x.titulo, x.autor, norm(x.titulo), x.capa)}<span><b>${esc(x.titulo)}</b><small>${esc(x.autor || 'Autor desconhecido')}${x.ano ? ' · ' + esc(x.ano) : ''}${x.pt ? '' : ' · outro idioma'}</small></span></button>`).join('');
   a.hidden = false; t.setAttribute('aria-expanded', 'true') }
 function closeAC() { $('#ac').hidden = true; $('#iT').setAttribute('aria-expanded', 'false'); acSeq++ }
-function pickAC(i) { const x = acItems[i]; if (!x) return; $('#iT').value = x.titulo; $('#iA').value = x.autor; S.pick = {titulo: x.titulo, capa: x.capa, paginas: x.paginas}; closeAC(); dupCheck(); $('#iP').focus() }
+function pickAC(i) {
+  if (i === -1) { closeAC(); dupCheck(); return $('#iA').focus() }
+  const x = acItems[i]; if (!x) return;
+  const typed = $('#iT').value.trim(), a = norm(typed), bb = norm(x.titulo);
+  // edição em outra língua com título diferente do digitado: fica o título em português e uma capa desenhada
+  const keep = !x.pt && a.length >= 4 && sim(a, bb) < .6 && !bb.includes(a) && !a.includes(bb);
+  const titulo = keep ? typed : x.titulo;
+  $('#iT').value = titulo; $('#iA').value = x.autor; S.pick = {titulo, capa: keep ? null : x.capa, paginas: x.paginas};
+  closeAC(); dupCheck(); $('#iP').focus();
+  if (keep) toast('Mantive o título em português e peguei o autor da edição estrangeira.');
+}
 $('#iT').addEventListener('input', () => { const v = $('#iT').value.trim(); if (S.pick && S.pick.titulo !== $('#iT').value) S.pick = null; dupCheck(); clearTimeout(acT);
   if (v.length < 3) return closeAC(); acT = setTimeout(() => searchBooks(v + ($('#iA').value ? ' ' + $('#iA').value : '')), 380) });
 $('#iT').addEventListener('keydown', e => { if ($('#ac').hidden || !acItems.length) return;
