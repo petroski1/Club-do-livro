@@ -265,7 +265,7 @@ function render() {
   S.lastPh = ph;
   if (!S.view || (S.view === 'adm' && !isAdm())) S.view = ph;
   if (S.view === 'perfil' && !S.prof) openProfile(S.me, true);
-  rSideNav(); rStage(); rInd(); rV1(); rV2(); rFim(); rHist(); rMem(); rPerfil(); rAdm(); rSide();
+  rSideNav(); rTabs(); rStage(); rInd(); rV1(); rV2(); rFim(); rHist(); rMem(); rPerfil(); rAdm(); rSide();
   $$('.view').forEach(v => v.hidden = v.id !== 'view-' + S.view);
   try { const h = '#' + HASH[S.view]; if (location.hash !== h) history.replaceState(null, '', h) } catch (e) {}
 }
@@ -276,6 +276,25 @@ function rSideNav() { const k = S.club, ph = S.x.ph, it = [['ind','Indicações'
   $('#navItems').innerHTML = it.map(([v, n], j) => `${j === 4 ? '<div class="nsep"></div>' : ''}<button class="nb${S.view === v ? ' on' : ''}" data-v="${v}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[v]}</svg>${n}${v === ph ? '<span class="dot">agora</span>' : ''}</button>`).join('');
   const nav = $('.nav'), on = $('.nb.on');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.clientWidth / 2 + on.offsetWidth / 2;
+}
+const TABI = {
+  clube: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h5"/>',
+  hist: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/>',
+  mem: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+  perfil: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  mais: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+function rTabs() { const ph = S.x.ph, v = S.view, k = S.club;
+  const cur = ['ind', 'v1', 'v2', 'fim'].includes(v) ? 'clube' : v === 'perfil' && S.prof === S.me ? 'perfil' : v === 'adm' ? 'mais' : v;
+  const todo = (ph === 'ind' && !mine().length) || (ph === 'v1' && !S.myV[1].length) || (ph === 'v2' && !S.myV[2].length);
+  const it = [['clube', 'Clube', `data-go="${ph}"`], ['hist', 'Já lemos', 'data-go="hist"'], ['mem', 'Membros', 'data-go="mem"'], ['perfil', 'Meus livros', 'data-go="perfil"'], ['mais', 'Mais', 'data-act="more"']];
+  $('#tabbar').innerHTML = it.map(([id, n, a]) => `<button ${a} class="${cur === id ? 'on' : ''}" ${cur === id ? 'aria-current="page"' : ''}><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TABI[id]}</svg>${id === 'clube' && todo ? '<i class="tdot"></i>' : ''}</span>${n}</button>`).join('');
+  const pt = [['ind', 'Indicações'], ['v1', '1ª votação'], ['v2', 'Final'], ['fim', 'Resultado']];
+  $('#ptabs').hidden = cur !== 'clube';
+  $('#ptabs').innerHTML = pt.map(([id, n]) => `<button data-go="${id}" role="tab" aria-selected="${v === id}" class="${v === id ? 'on' : ''}">${n}${id === ph ? ' <i>agora</i>' : ''}</button>`).join('');
+  const on = $('#ptabs .on'); if (on && !$('#ptabs').hidden) { const p = $('#ptabs'); p.scrollLeft = on.offsetLeft - p.clientWidth / 2 + on.offsetWidth / 2 }
+  $('#scr-app').dataset.tab = cur;
+  $('#mClub').textContent = k.nome; $('#moreClub').textContent = k.nome; $('#moreCode').textContent = k.codigo;
+  $('#moreAdm').hidden = !isAdm(); $('#moreWa').href = $('#waLink').href;
 }
 const inviteUrl = () => location.origin + location.pathname + '?c=' + encodeURIComponent(S.club.codigo);
 function rStage() { const k = S.club, ph = phase(), i = PH.findIndex(p => p.id === ph), won = S.leit.find(l => l.ciclo === k.ciclo);
@@ -345,7 +364,7 @@ function rMem() { const adm = isAdm(), v1 = new Set(S.voters[1]), v2 = new Set(S
       ph !== 'ind' ? `<span class="tag${v1.has(m.user_id) ? ' ok' : ''}">${v1.has(m.user_id) ? 'votou na 1ª' : 'não votou na 1ª'}</span>` : '',
       ph === 'v2' || ph === 'fim' ? `<span class="tag${v2.has(m.user_id) ? ' ok' : ''}">${v2.has(m.user_id) ? 'votou na final' : 'não votou na final'}</span>` : ''].join('');
     const acts = adm && !me ? `<div class="mact">${m.papel === 'admin' ? `<button class="btn sm gh" data-role="${esc(m.user_id)}" data-to="membro">Tirar de organizador</button>` : `<button class="btn sm gh" data-role="${esc(m.user_id)}" data-to="admin">Tornar organizador</button>`}<button class="btn sm gh" data-kick="${esc(m.user_id)}">Remover</button></div>` : '<span></span>';
-    return `<li><button class="asbtn0" data-prof="${esc(m.user_id)}" aria-label="Ver livros de ${esc(S.names[m.user_id] || 'Alguém')}">${avatar(m.user_id)}</button><div><button class="nmb" data-prof="${esc(m.user_id)}">${esc(S.names[m.user_id] || 'Alguém')}${me ? ' (você)' : ''}</button><div class="tags">${tags}<span class="tag lk">${S.readCount?.[m.user_id] ?? 0} lidos</span></div></div>${acts}</li>` }).join('') }
+    return `<li><button class="asbtn0" data-prof="${esc(m.user_id)}" aria-label="Ver livros de ${esc(S.names[m.user_id] || 'Alguém')}">${avatar(m.user_id)}</button><div><button class="nmb" data-prof="${esc(m.user_id)}">${esc(S.names[m.user_id] || 'Alguém')}${me ? ' (você)' : ''}</button><div class="tags">${tags}<span class="tag lk">${S.readCount?.[m.user_id] ?? 0} lido${(S.readCount?.[m.user_id] ?? 0) === 1 ? '' : 's'}</span></div></div>${acts}</li>` }).join('') }
 function rAdm() { if (!isAdm()) return; const {L, F, ph} = S.x, k = S.club, won = S.leit.find(l => l.ciclo === k.ciclo);
   const keepR = $('#aRem').value; $('#aRem').innerHTML = L.length ? L.map(g => `<option value="${esc(g.key)}">${esc(g.titulo)}</option>`).join('') : '<option value="">Nenhum livro</option>'; if (keepR && L.some(g => g.key === keepR)) $('#aRem').value = keepR;
   const keepW = $('#aWin').value, opts = (ph === 'v2' || ph === 'fim') ? [...F].sort((a, b) => v2c(b.key) - v2c(a.key)) : [];
@@ -472,8 +491,10 @@ function arm(btn, label, fn) { const id = btn.id || btn.dataset.kick || 'x'; if 
 
 document.addEventListener('click', e => {
   const t = e.target;
+  if (t.closest('#more')) { $('#more').hidden = true; if (!t.closest('.more-card')) return }
   const a = t.closest('[data-act]'); if (a) { const x = a.dataset.act;
     if (x === 'logout') return logout();
+    if (x === 'more') { $('#more').hidden = !$('#more').hidden; return }
     if (x === 'theme') { $('#dd').hidden = true; const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; LS.set('clube:tema', t); return applyTheme(t) }
     if (x === 'clubs') { $('#dd').hidden = true; return loadClubs().then(showClubs) }
     if (x === 'myprof') { $('#dd').hidden = true; return openProfile(S.me) }
