@@ -381,20 +381,24 @@ const gLink = g => `<a class="ext" href="https://www.google.com/search?tbm=bks&q
 
 /* ============ BOOK SEARCH (autocomplete) ============ */
 let acT, acSeq = 0, acItems = [], acHi = -1;
-async function searchBooks(q) { const s = ++acSeq; let items = [];
-  try { const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&q=' + encodeURIComponent(q)); if (r.ok) { const j = await r.json();
-    items = (j.items || []).map(it => { const v = it.volumeInfo || {}; let c = v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || ''; c = c.replace(/^http:/, 'https:').replace('&edge=curl', '');
-      return {titulo: v.title || '', autor: (v.authors || []).slice(0, 2).join(', '), capa: safeUrl(c), paginas: v.pageCount || null, ano: (v.publishedDate || '').slice(0, 4)} }) } } catch (e) {}
+async function searchBooks(q) { const s = ++acSeq;
+  const gb = async extra => { try { const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&country=BR' + extra + '&q=' + encodeURIComponent(q)); if (!r.ok) return [];
+    const j = await r.json(); return (j.items || []).map(it => { const v = it.volumeInfo || {}; let c = v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || ''; c = c.replace(/^http:/, 'https:').replace('&edge=curl', '');
+      return {titulo: v.title || '', autor: (v.authors || []).slice(0, 2).join(', '), capa: safeUrl(c), paginas: v.pageCount || null, ano: (v.publishedDate || '').slice(0, 4), pt: v.language === 'pt'} }) } catch (e) { return [] } };
+  const [pt, all] = await Promise.all([gb('&langRestrict=pt'), gb('')]);
   if (s !== acSeq) return;
-  if (!items.length) { try { const r = await fetch('https://openlibrary.org/search.json?limit=8&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year&q=' + encodeURIComponent(q)); if (r.ok) { const j = await r.json();
-    items = (j.docs || []).map(d => ({titulo: d.title || '', autor: (d.author_name || []).slice(0, 2).join(', '), capa: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null, paginas: d.number_of_pages_median || null, ano: d.first_publish_year || ''})) } } catch (e) {} }
+  // edições em português primeiro; as outras só completam a lista
+  let items = [...pt.filter(x => x.pt !== false), ...all.filter(x => x.pt), ...all.filter(x => !x.pt)];
+  if (items.length < 3) { try { const r = await fetch('https://openlibrary.org/search.json?limit=8&lang=pt&fields=title,author_name,cover_i,number_of_pages_median,first_publish_year,language&q=' + encodeURIComponent(q)); if (r.ok) { const j = await r.json();
+    const ol = (j.docs || []).map(d => ({titulo: d.title || '', autor: (d.author_name || []).slice(0, 2).join(', '), capa: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null, paginas: d.number_of_pages_median || null, ano: d.first_publish_year || '', pt: (d.language || []).includes('por')}));
+    items = [...items, ...ol.filter(x => x.pt), ...ol.filter(x => !x.pt)] } } catch (e) {} }
   if (s !== acSeq) return;
-  const seen = new Set(); acItems = items.filter(x => x.titulo).map(x => ({...x, titulo: x.titulo.slice(0, 140), autor: x.autor.slice(0, 100)})).filter(x => { const k = norm(x.titulo) + '|' + norm(x.autor); if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 7);
+  const seen = new Set(); acItems = items.filter(x => x.titulo).map(x => ({...x, titulo: x.titulo.slice(0, 140), autor: x.autor.slice(0, 100)})).filter(x => { const k = norm(x.titulo) + '|' + norm(x.autor); if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 8);
   acHi = -1; renderAC();
 }
 function renderAC() { const a = $('#ac'), t = $('#iT');
   if (!acItems.length) { a.innerHTML = '<p>Nada encontrado. Pode continuar digitando e indicar assim mesmo.</p>' }
-  else a.innerHTML = acItems.map((x, i) => `<button type="button" role="option" data-ac="${i}" class="${i === acHi ? 'hi' : ''}">${cover(x.titulo, x.autor, norm(x.titulo), x.capa)}<span><b>${esc(x.titulo)}</b><small>${esc(x.autor || 'Autor desconhecido')}${x.ano ? ' · ' + esc(x.ano) : ''}</small></span></button>`).join('');
+  else a.innerHTML = acItems.map((x, i) => `<button type="button" role="option" data-ac="${i}" class="${i === acHi ? 'hi' : ''}">${cover(x.titulo, x.autor, norm(x.titulo), x.capa)}<span><b>${esc(x.titulo)}</b><small>${esc(x.autor || 'Autor desconhecido')}${x.ano ? ' · ' + esc(x.ano) : ''}${x.pt ? '' : ' · outro idioma'}</small></span></button>`).join('');
   a.hidden = false; t.setAttribute('aria-expanded', 'true') }
 function closeAC() { $('#ac').hidden = true; $('#iT').setAttribute('aria-expanded', 'false'); acSeq++ }
 function pickAC(i) { const x = acItems[i]; if (!x) return; $('#iT').value = x.titulo; $('#iA').value = x.autor; S.pick = {titulo: x.titulo, capa: x.capa, paginas: x.paginas}; closeAC(); dupCheck(); $('#iP').focus() }
