@@ -12,6 +12,13 @@ h1,h2,h3{margin:0;line-height:1.15}
 a{color:var(--chipi)}
 .mut{color:var(--mut)}.small{font-size:13px}
 [hidden]{display:none!important}
+:root[data-theme=dark]{color-scheme:dark}
+.tm{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.tm:hover{background:var(--chip);color:var(--chipi)}
+.tm svg{width:20px;height:20px}
+.tm.float{position:fixed;top:14px;right:14px;z-index:30;background:var(--card);box-shadow:0 6px 18px -6px rgba(140,16,39,.35)}
+.menu{margin-left:0!important}
+.top .tm{margin-left:auto}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -65,7 +72,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:50
 /* ---------- auth ---------- */
 .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
 .auth-art{background:var(--navy);color:var(--pi);padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;gap:28px;position:relative;overflow:hidden}
-.auth-art::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.6),transparent 65%);right:-160px;top:-120px}
+.auth-art::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,light-dark(rgba(255,255,255,.6),rgba(183,16,39,.4)),transparent 65%);right:-160px;top:-120px}
 .auth-art h1{font-size:clamp(28px,3.6vw,46px);font-weight:700;letter-spacing:-.02em;text-wrap:balance;max-width:14em;position:relative}
 .fan{position:relative;height:clamp(230px,27vw,330px);margin:0}
 .fan .cov{position:absolute;bottom:28px;width:clamp(110px,12vw,160px);left:calc(var(--i)*clamp(58px,7vw,92px));transform:rotate(var(--r)) translateY(var(--y));transform-origin:50% 100%;animation:fl 6s ease-in-out infinite;animation-delay:calc(var(--i)*-1.1s);box-shadow:0 26px 40px -16px rgba(140,16,39,.45)}

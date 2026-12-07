@@ -74,6 +74,17 @@ function cover(t, a, key, capa) {
 document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.hasAttribute('data-fallback')) { i.parentNode?.classList.remove('img'); i.remove() } }, true);
 document.addEventListener('load', e => { const i = e.target; if (i.tagName === 'IMG' && i.hasAttribute('data-fallback') && i.naturalWidth < 20) { i.parentNode?.classList.remove('img'); i.remove() } }, true);
 
+/* ============ TEMA ============ */
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+function applyTheme(t) {
+  const dark = t === 'dark'; if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+  $$('.tm').forEach(b => { b.innerHTML = dark ? SUN : MOON; b.title = dark ? 'Modo claro' : 'Modo escuro' });
+  $$('[data-tmlabel]').forEach(b => b.textContent = dark ? 'Modo claro' : 'Modo escuro');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#1c0e11' : '#f9d9d9';
+}
+applyTheme(LS.get('clube:tema') === 'dark' ? 'dark' : 'light');
+
 /* ============ AUTH ============ */
 function setTab(t) { S.tab = t; $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#wNome').hidden = t !== 'up'; $('#uNome').required = t === 'up'; $('#bAuth').textContent = t === 'up' ? 'Criar conta' : 'Entrar';
@@ -436,6 +447,7 @@ document.addEventListener('click', e => {
   const t = e.target;
   const a = t.closest('[data-act]'); if (a) { const x = a.dataset.act;
     if (x === 'logout') return logout();
+    if (x === 'theme') { $('#dd').hidden = true; const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; LS.set('clube:tema', t); return applyTheme(t) }
     if (x === 'clubs') { $('#dd').hidden = true; return loadClubs().then(showClubs) }
     if (x === 'rename') { $('#dd').hidden = true; $('#nName').value = S.profile?.nome || ''; return $('#dlgName').showModal() }
     if (x === 'invite') return copy(inviteUrl(), 'Link de convite copiado! Quem abrir cria a conta e já entra no clube.');
