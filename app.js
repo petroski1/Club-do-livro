@@ -19,7 +19,7 @@ function same(g, k, ak) {
 }
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 };
 const PAL = [['#5f7d6e','#fff'],['#f5d000','#151515'],['#ebe8e2','#22252c'],['#8e1f2a','#f6eadc'],['#1d2b4f','#e9ddcf'],['#e3aaa4','#2b1414'],['#2f6f73','#fff'],['#151515','#f2f2f2'],['#c9d6e8','#13233f'],['#e2553a','#fff'],['#6b4e9b','#fff'],['#d9cbb0','#3a2a12']];
-const AVC = ['#c8336e','#e2553a','#16a36a','#6b4e9b','#d97706','#0e7490','#be185d','#4d7c0f'];
+const AVC = ['#b71027','#e2553a','#16a36a','#6b4e9b','#d97706','#0e7490','#be185d','#4d7c0f'];
 const PH = [{id:'ind', n:'Indicações', e:'fim_ind', d:'dur_ind'}, {id:'v1', n:'1ª votação', e:'fim_v1', d:'dur_v1'}, {id:'v2', n:'Votação final', e:'fim_v2', d:'dur_v2'}, {id:'fim', n:'Livro da vez'}];
 const HASH = {ind:'indicacoes', v1:'votacao', v2:'final', fim:'resultado', hist:'historico', mem:'membros', adm:'organizacao'};
 const ICON = {
