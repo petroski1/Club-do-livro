@@ -3,7 +3,7 @@
    PICTURE: real book covers (Google Books / Open Library) or typographic covers, big cover in the navy panel
    COLOUR and TYPE: light grey shell, white cards, royal blue #1d5cff accent, navy #0b1b4d panel; Poppins UI, DM Serif/Oswald covers
    LAYOUT: sidebar nav | main cards (stage + books) | navy panel; under 900px tabs on top and panel as bottom sheet */
-:root{color-scheme:light dark;--bg:light-dark(#fdeeee,#120708);--card:light-dark(#fff,#1c0e11);--soft:light-dark(#fff6f6,#1a0b0e);--ink:light-dark(#2a0f14,#f8e9eb);--mut:light-dark(#8a6d71,#ab9195);--line:light-dark(#f6e1e2,#321a1e);--blue:#b71027;--blue2:#e8838f;--chip:light-dark(#fde2e3,#3b0d16);--chipi:light-dark(#b71027,#ff9aa5);--navy:light-dark(#f9d9d9,#3b0d16);--pi:light-dark(#7d0a1c,#ffdfe1);--pm:light-dark(#a24452,#e3a6ad);--pl:light-dark(rgba(125,10,28,.14),rgba(255,255,255,.14));--red:#e5484d;--ok:#16a36a;--warn:light-dark(#fff4e5,#2c2110);--warni:light-dark(#8a4b00,#ffc77a)}
+:root{color-scheme:light;--bg:light-dark(#fdeeee,#120708);--card:light-dark(#fff,#1c0e11);--soft:light-dark(#fff6f6,#1a0b0e);--ink:light-dark(#2a0f14,#f8e9eb);--mut:light-dark(#8a6d71,#ab9195);--line:light-dark(#f6e1e2,#321a1e);--blue:#b71027;--blue2:#e8838f;--chip:light-dark(#fde2e3,#3b0d16);--chipi:light-dark(#b71027,#ff9aa5);--navy:light-dark(#f9d9d9,#3b0d16);--pi:light-dark(#7d0a1c,#ffdfe1);--pm:light-dark(#a24452,#e3a6ad);--pl:light-dark(rgba(125,10,28,.14),rgba(255,255,255,.14));--red:#e5484d;--ok:#16a36a;--warn:light-dark(#fff4e5,#2c2110);--warni:light-dark(#8a4b00,#ffc77a)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
