@@ -311,7 +311,9 @@ function bkCard(g, extra = '') { const n = g.por.length;
   return `<button class="bk${S.sel === g.key ? ' cur' : ''}" data-k="${esc(g.key)}">${n > 1 ? `<span class="badge rep">${n}× indicado</span>` : ''}${cover(g.titulo, g.autor, g.key, g.capa)}<b>${esc(g.titulo)}</b><small>${esc(g.autor || 'Autor não informado')}</small>${extra}</button>` }
 function rInd() { const {ph, L} = S.x, m = mine(), open = ph === 'ind';
   $('#mineN').textContent = m.length + ' de ' + MI();
-  $('#slots').innerHTML = Array.from({length: Math.max(MI(), m.length)}, (_, i) => i).map(i => m[i] ? `<div class="slotw">${open ? `<button class="rm" data-rm="${esc(m[i].id)}" aria-label="Tirar ${esc(m[i].titulo)}">×</button>` : ''}${cover(m[i].titulo, m[i].autor, norm(m[i].titulo), m[i].capa)}</div>` : `<div class="slot">${open ? 'Indicação ' + (i + 1) : '—'}</div>`).join('');
+  // até 6 espaços vazios aparecem; com limites grandes mostra só o próximo espaço
+  const nSlots = MI() <= 6 ? Math.max(MI(), m.length) : Math.min(MI(), m.length + 1);
+  $('#slots').innerHTML = Array.from({length: nSlots}, (_, i) => i).map(i => m[i] ? `<div class="slotw">${open ? `<button class="rm" data-rm="${esc(m[i].id)}" aria-label="Tirar ${esc(m[i].titulo)}">×</button>` : ''}${cover(m[i].titulo, m[i].autor, norm(m[i].titulo), m[i].capa)}</div>` : `<div class="slot">${open ? 'Indicação ' + (i + 1) : '—'}</div>`).join('');
   const full = m.length >= MI(), dis = !open || full;
   ['#iT', '#iA', '#iP', '#bAdd'].forEach(s => $(s).disabled = dis);
   $('#bAdd').textContent = !open ? 'Indicações fechadas' : full ? 'Você já indicou ' + livros(MI()) : 'Indicar livro';
@@ -539,7 +541,7 @@ function planFrom(i, endMs, d) { const p = {}, keys = ['fim_ind', 'fim_v1', 'fim
 $('#aSave').addEventListener('click', () => { const k = S.club, ph = phase(), i = PH.findIndex(p => p.id === ph);
   const d = {dur_ind: clampH($('#dInd').value), dur_v1: clampH($('#dV1').value), dur_v2: clampH($('#dV2').value)};
   const q = (id, lo, hi, def) => Math.min(hi, Math.max(lo, Math.round(+$(id).value || def)));
-  const qs = {max_ind: q('#qInd', 1, 10, 3), max_v1: q('#qV1', 1, 10, 3), n_final: q('#qFin', 2, 10, 3)};
+  const qs = {max_ind: q('#qInd', 1, 50, 3), max_v1: q('#qV1', 1, 10, 3), n_final: q('#qFin', 2, 10, 3)};
   if (qs.max_ind < (k.max_ind || 3) && S.members.some(m => S.ind.filter(b => b.user_id === m.user_id).length > qs.max_ind)) toast('Atenção: quem já indicou mais que ' + qs.max_ind + ' continua com as indicações que fez.');
   const patch = {nome: $('#aNome').value.trim().slice(0, 60) || k.nome, ...d, ...qs, encontro: fromLocalInput($('#aMeet').value), encontro_local: $('#aMeetL').value.trim().slice(0, 120)};
   if (ph !== 'fim') { const v = $('#aCur').value, end = v ? new Date(v).getTime() : (ms(k[PH[i].e]) || Date.now() + d[PH[i].d] * 36e5);

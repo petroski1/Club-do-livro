@@ -341,7 +341,7 @@ create policy "tirar da própria estante" on public.lidos for delete to authenti
 
 -- ============ QUANTIDADES CONFIGURÁVEIS ============
 alter table public.clubs
-  add column max_ind int not null default 3 check (max_ind between 1 and 10),  -- indicações por pessoa
+  add column max_ind int not null default 3 check (max_ind between 1 and 10),  -- indicações por pessoa (depois ampliado para 50)
   add column max_v1 int not null default 3 check (max_v1 between 1 and 10),    -- escolhas na 1ª votação
   add column n_final int not null default 3 check (n_final between 2 and 10);  -- livros na final
 
@@ -373,3 +373,7 @@ begin
 end $$;
 create trigger votos_limite before insert or update on public.votos for each row execute function public.limite_votos();
 revoke execute on function public.limite_indicacoes(), public.limite_votos() from public, anon, authenticated;
+
+-- Indicações por pessoa: até 50
+alter table public.clubs drop constraint clubs_max_ind_check;
+alter table public.clubs add constraint clubs_max_ind_check check (max_ind between 1 and 50);
